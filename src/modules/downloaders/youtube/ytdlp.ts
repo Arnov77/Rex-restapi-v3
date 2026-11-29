@@ -4,7 +4,7 @@
  * Downloads video+audio merged into a single mp4 file (temp),
  * then serves it via a local file route. Temp files auto-cleanup after TTL.
  *
- * Requires: yt-dlp + deno + ffmpeg installed on the system.
+ * Requires: yt-dlp + Node.js + ffmpeg installed on the system.
  * Cookies file in Netscape format at YTDLP_COOKIES_PATH.
  */
 
@@ -17,8 +17,15 @@ import { loadEnv } from '../../../config/env.js';
 
 const execFileAsync = promisify(execFile);
 
-const YTDLP_CLIENT_ARGS: string[] = [];
-export const YTDLP_CLIENT_ARGS_FALLBACK: string[] = [];
+const YTDLP_CLIENT_ARGS: string[] = [
+  '--ignore-config',
+  '--js-runtimes', 'node',
+  '--remote-components', 'ejs:github',
+];
+
+export const YTDLP_CLIENT_ARGS_FALLBACK: string[] = [
+  ...YTDLP_CLIENT_ARGS,
+];
 
 /** Optional upstream proxy for yt-dlp (e.g. http://user:pass@ip:port). */
 export function getProxyArgs(): string[] {
@@ -197,7 +204,7 @@ export async function ytdlpDownloadAudio(url: string): Promise<YtdlpResult> {
     '--no-warnings',
     '--no-playlist',
     '--print-json',
-    '-f', '18/ba/b',
+    '-f', 'ba/b',
     '-x',
     '--audio-format', 'mp3',
     '--audio-quality', '192K',

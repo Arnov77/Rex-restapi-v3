@@ -119,7 +119,7 @@ function createByteLimiter(maxBytes: number): Transform {
 /** Strip characters that could break out of the Content-Disposition header. */
 function sanitizeFilename(name: string): string {
   // Remove CR/LF (header injection) and quotes/backslashes, cap length.
-  return name.replace(/[\r"\\]/g, '').slice(0, 200) || 'download';
+  return name.replace(/[^\x20-\x7e]|["\\]/g, '_').slice(0, 200) || 'download';
 }
 
 /**
@@ -141,6 +141,7 @@ export async function streamProxyResponse(
 
   try {
     const upstream = await ssrfSafeFetch(payload.url, controller.signal);
+    clearTimeout(timeout);
 
     // 206 Partial Content is expected when we send a Range header.
     if (!upstream.ok && upstream.status !== 206) {

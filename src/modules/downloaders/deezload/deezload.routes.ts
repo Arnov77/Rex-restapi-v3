@@ -115,7 +115,7 @@ const deezloadRoutes: FastifyPluginAsyncZod = async (app) => {
       const { id } = req.params as { id: string };
 
       // Allowlist: hanya izinkan karakter aman (hex + extension audio)
-      if (!id || !/^[a-zA-Z0-9._-]{1,128}$/.test(id)) {
+      if (!id || id.length > 200 || /[\/\\\x00-\x1f]/.test(id) || id.startsWith('.')) {
         return reply.code(400).send({ ok: false, error: { message: 'Invalid file ID' } });
       }
 
@@ -127,10 +127,11 @@ const deezloadRoutes: FastifyPluginAsyncZod = async (app) => {
 
       try {
         const stat = statSync(filePath);
+        const safeName = id.replace(/[^\x20-\x7e]|["\\]/g, '_');
         reply
           .type('audio/flac')
           .header('content-length', String(stat.size))
-          .header('content-disposition', `inline; filename="${id}"`)
+          .header('content-disposition', `inline; filename="${safeName}"`)
           .header('cache-control', 'private, max-age=3600');
         return reply.send(createReadStream(filePath));
       } catch {

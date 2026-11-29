@@ -28,6 +28,8 @@ update.txt
 scripts/
 
 python/deezload/venv/
+python/deezload/.venv/
+python/deezload/login.js
 python/deezload/.env
 *.session
 *.session-journal

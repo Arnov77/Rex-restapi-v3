@@ -105,6 +105,9 @@ import tebaklogoRoutes from './modules/games/tebaklogo/tebaklogo.routes.js';
 import cekkodamRoutes from './modules/fun/cek-kodam/cekkodam.routes.js';
 import cekprimbonRoutes from './modules/fun/primbon/primbon.routes.js';
 
+//=================[MYINSTANT]=================
+import myInstantRoutes from './modules/myinstant/myinstants.routes.js';
+
 //============≠====[STALK]=======≠=======
 import instagramStalkRoutes from './modules/stalk/instagram/instagramStalk.routes.js';
 import tiktokStalkRoutes from './modules/stalk/tiktok/tiktokStalk.routes.js';
@@ -302,6 +305,9 @@ export async function buildApp(opts: BuildOpts = {}): Promise<FastifyInstance> {
   //=================[FUN]=================
   await app.register(cekkodamRoutes, { prefix: '/api/fun/cek-kodam' });
   await app.register(cekprimbonRoutes, { prefix: '/api/fun/primbon' });
+
+  //=================[MYINSTANT]=================
+  await app.register(myInstantRoutes, { prefix: '/api/myinstant' });
 
   //============≠====[STALK]=======≠=======
   await app.register(instagramStalkRoutes, { prefix: '/api/stalk/instagram-stalk' });

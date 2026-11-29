@@ -33,7 +33,7 @@ export async function withBandelbanget<T>(fn: (client: OpenAI) => Promise<T>): P
   for (let attempt = 0; attempt < allKeys.length; attempt++) {
     const client = new OpenAI({
       apiKey: nextKey(),
-      baseURL: 'https://bandelbanget.xyz/v1',
+      baseURL: 'https://routergo.rexapi.my.id/v1',
     });
     try {
       return await fn(client);

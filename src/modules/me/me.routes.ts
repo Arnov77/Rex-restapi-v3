@@ -26,12 +26,32 @@ import { Unauthorized } from '@shared/errors.js';
  */
 
 const meRoutes: FastifyPluginAsyncZod = async (app) => {
-  // Tight per-IP limit on auth-adjacent endpoints. Same shape as auth
-  // routes — credential brute-force across many users still gets capped.
-  const ipLimit = app.rateLimit({
-    prefix: 'me-ip',
+  // Two limits, because the endpoints differ:
+  //  - Reads (profile, key, usage) are cheap and the dashboard fires several
+  //    per page load, so they get a per-user generous bucket.
+  //  - Password-confirming writes are the brute-force surface (there is no
+  //    lockout to fall back on), so they keep a tight per-user cap and an
+  //    additional per-IP ceiling so one IP can't spray many accounts.
+  // Bucketing by user first: a shared office/NAT IP must not pool the budget
+  // of every account behind it.
+  const readLimit = app.rateLimit({
+    prefix: 'me-read',
     windowSec: 60,
-    max: 5,
+    max: 60,
+    keyGenerator: (req) => req.user?.id ?? req.ip,
+    message: 'Too many requests',
+  });
+  const writeLimit = app.rateLimit({
+    prefix: 'me-write',
+    windowSec: 60,
+    max: 10,
+    keyGenerator: (req) => req.user?.id ?? req.ip,
+    message: 'Too many requests',
+  });
+  const writeIpLimit = app.rateLimit({
+    prefix: 'me-write-ip',
+    windowSec: 60,
+    max: 20,
     keyGenerator: (req) => req.ip,
     message: 'Too many requests',
   });
@@ -44,7 +64,7 @@ const meRoutes: FastifyPluginAsyncZod = async (app) => {
   app.get(
     '/',
     {
-      preHandler: [app.authenticate, ipLimit],
+      preHandler: [app.authenticate, readLimit],
       schema: {
         hide: true,
         tags: ['me'],
@@ -62,7 +82,7 @@ const meRoutes: FastifyPluginAsyncZod = async (app) => {
   app.get(
     '/key',
     {
-      preHandler: [app.authenticate, ipLimit],
+      preHandler: [app.authenticate, readLimit],
       schema: {
         hide: true,
         tags: ['me'],
@@ -80,7 +100,7 @@ const meRoutes: FastifyPluginAsyncZod = async (app) => {
   app.post(
     '/key/reveal',
     {
-      preHandler: [app.authenticate, ipLimit],
+      preHandler: [app.authenticate, writeLimit, writeIpLimit],
       schema: {
         hide: true,
         tags: ['me'],
@@ -101,7 +121,7 @@ const meRoutes: FastifyPluginAsyncZod = async (app) => {
   app.post(
     '/password',
     {
-      preHandler: [app.authenticate, ipLimit],
+      preHandler: [app.authenticate, writeLimit, writeIpLimit],
       schema: {
         hide: true,
         tags: ['me'],
@@ -122,7 +142,7 @@ const meRoutes: FastifyPluginAsyncZod = async (app) => {
   app.post(
     '/password/change',
     {
-      preHandler: [app.authenticate, ipLimit],
+      preHandler: [app.authenticate, writeLimit, writeIpLimit],
       schema: {
         hide: true,
         tags: ['me'],
@@ -145,7 +165,7 @@ const meRoutes: FastifyPluginAsyncZod = async (app) => {
   app.post(
     '/delete',
     {
-      preHandler: [app.authenticate, ipLimit],
+      preHandler: [app.authenticate, writeLimit, writeIpLimit],
       schema: {
         hide: true,
         tags: ['me'],
@@ -171,7 +191,7 @@ const meRoutes: FastifyPluginAsyncZod = async (app) => {
   app.post(
     '/key/regenerate',
     {
-      preHandler: [app.authenticate, ipLimit],
+      preHandler: [app.authenticate, writeLimit, writeIpLimit],
       schema: {
         hide: true,
         tags: ['me'],
@@ -196,7 +216,7 @@ const meRoutes: FastifyPluginAsyncZod = async (app) => {
   app.get(
     '/usage',
     {
-      preHandler: [app.authenticate, ipLimit],
+      preHandler: [app.authenticate, readLimit],
       schema: {
         hide: true,
         tags: ['me'],

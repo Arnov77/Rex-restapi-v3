@@ -114,6 +114,74 @@ export interface WithPageOptions extends BrowserContextOptions {
 }
 
 /**
+ * Minimal surface of a CDP session the redirect guard needs. Structural so
+ * tests can pass a stub instead of a real Chromium session.
+ */
+export interface CdpRequestGuardSession {
+  on(event: 'Fetch.requestPaused', listener: (event: FetchRequestPausedEvent) => void): void;
+  send(method: 'Fetch.failRequest', params: { requestId: string; errorReason: 'BlockedByClient' }): Promise<unknown>;
+  send(method: 'Fetch.continueRequest', params: { requestId: string }): Promise<unknown>;
+}
+
+export interface FetchRequestPausedEvent {
+  requestId: string;
+  request: { url: string };
+}
+
+/**
+ * Refuse requests whose target is a private/reserved address.
+ *
+ * Why CDP: page.route does NOT see redirect hops — Chromium follows a 30x to
+ * another host without telling Playwright. Pausing at the Fetch layer catches
+ * every hop. Literal IPs are decided locally; hostnames are resolved so a
+ * redirect to e.g. "metadata.internal" is caught too. Verdicts are cached per
+ * page so a media-heavy render doesn't pay a DNS lookup per subresource.
+ *
+ * Caller enables the Fetch domain afterwards; see withPage.
+ */
+export function installCdpRedirectGuard(cdp: CdpRequestGuardSession): void {
+  const hostVerdicts = new Map<string, boolean>();
+  const isBlockedHost = async (host: string): Promise<boolean> => {
+    if (net.isIP(host) !== 0) return isPrivateIP(host);
+    const cached = hostVerdicts.get(host);
+    if (cached !== undefined) return cached;
+    let blocked: boolean;
+    try {
+      await assertPublicUrl(`http://${host}/`);
+      blocked = false;
+    } catch {
+      // Covers both "resolves private" and "cannot resolve at all". Failing
+      // closed here is right: an unresolvable host cannot be served anyway.
+      blocked = true;
+    }
+    hostVerdicts.set(host, blocked);
+    return blocked;
+  };
+
+  cdp.on('Fetch.requestPaused', async (event) => {
+    const url = event.request.url;
+    let blocked = false;
+    if (/^https?:/i.test(url)) {
+      try {
+        const host = new URL(url).hostname.replace(/^\[|\]$/g, '').toLowerCase();
+        blocked = await isBlockedHost(host);
+      } catch {
+        blocked = false;
+      }
+    }
+    try {
+      if (blocked) {
+        await cdp.send('Fetch.failRequest', { requestId: event.requestId, errorReason: 'BlockedByClient' });
+      } else {
+        await cdp.send('Fetch.continueRequest', { requestId: event.requestId });
+      }
+    } catch {
+      /* page closed / request already resolved */
+    }
+  });
+}
+
+/**
  * Run `fn` inside a pooled page. Handles acquire → newPage → fn →
  * page.close → release in one call. This is the primary entry point
  * for screenshot/brat/quote services.
@@ -162,49 +230,8 @@ export async function withPage<T>(
   // by Chromium without telling Playwright (verified against real Chromium —
   // a 302 to 169.254.169.254 reaches the network and never hits page.route).
   // Pause every request at the CDP layer instead and fail private targets.
-  // Literal IPs are decided locally; hostnames are resolved so a redirect to
-  // e.g. "metadata.internal" is caught too. Verdicts are cached per page so a
-  // media-heavy render doesn't pay a DNS lookup per subresource.
-  const hostVerdicts = new Map<string, boolean>();
-  const isBlockedHost = async (host: string): Promise<boolean> => {
-    if (net.isIP(host) !== 0) return isPrivateIP(host);
-    const cached = hostVerdicts.get(host);
-    if (cached !== undefined) return cached;
-    let blocked: boolean;
-    try {
-      await assertPublicUrl(`http://${host}/`);
-      blocked = false;
-    } catch {
-      // Covers both "resolves private" and "cannot resolve at all". Failing
-      // closed here is right: an unresolvable host cannot be served anyway.
-      blocked = true;
-    }
-    hostVerdicts.set(host, blocked);
-    return blocked;
-  };
-
   const cdp = await slot.context.newCDPSession(page);
-  cdp.on('Fetch.requestPaused', async (event) => {
-    const url = event.request.url;
-    let blocked = false;
-    if (/^https?:/i.test(url)) {
-      try {
-        const host = new URL(url).hostname.replace(/^\[|\]$/g, '').toLowerCase();
-        blocked = await isBlockedHost(host);
-      } catch {
-        blocked = false;
-      }
-    }
-    try {
-      if (blocked) {
-        await cdp.send('Fetch.failRequest', { requestId: event.requestId, errorReason: 'BlockedByClient' });
-      } else {
-        await cdp.send('Fetch.continueRequest', { requestId: event.requestId });
-      }
-    } catch {
-      /* page closed / request already resolved */
-    }
-  });
+  installCdpRedirectGuard(cdp);
   await cdp.send('Fetch.enable', {
     patterns: [{ urlPattern: '*', requestStage: 'Request' }],
   });

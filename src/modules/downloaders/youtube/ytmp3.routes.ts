@@ -1,17 +1,10 @@
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
-import { z } from 'zod';
 import { statSync, createReadStream } from 'node:fs';
 import { basename } from 'node:path';
 import { ytdlpDownloadAudio, getTempDir } from './ytdlp.js';
+import { YoutubeQuery as Ytmp3Query } from './youtube.schemas.js';
 import { shortProxyUrl } from '@modules/downloaders/_proxy/proxy.token.js';
 import { publicBaseUrl } from '@shared/utils/publicBaseUrl.js';
-
-const Ytmp3Query = z.object({
-  url: z.string().url().refine(
-    (u) => /youtube\.com|youtu\.be|youtube-nocookie\.com/i.test(u),
-    { message: 'Must be a valid YouTube URL' },
-  ),
-});
 
 const ytmp3Routes: FastifyPluginAsyncZod = async (app) => {
   // Downloads are the most expensive thing we serve (yt-dlp/ffmpeg plus

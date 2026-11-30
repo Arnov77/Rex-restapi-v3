@@ -20,6 +20,8 @@ function makePage() {
     routeWebSocket: vi.fn(async (_pattern: any, handler: Handler) => {
       captured.ws = handler;
     }),
+    // withPage listens for requests/navigations to record visited origins.
+    on: vi.fn(),
     close: vi.fn(async () => {}),
   };
 }

@@ -13,8 +13,9 @@ import { PagePool } from './pagePool.js';
  * Architecture:
  *   - One Chromium process (singleton, auto-reconnect on crash).
  *   - N pooled BrowserContexts (PAGE_POOL_SIZE) reused across requests.
- *     Each context is an incognito profile — cookies/storage are cleared
- *     between uses, not shared across concurrent requests.
+ *     Each context is an incognito profile. On release it is cleared of
+ *     cookies AND storage (localStorage, IndexedDB, Cache Storage) for every
+ *     origin the page touched, so state is not shared across uses.
  *   - `withPage(fn, opts)` acquires a context from the pool, opens a
  *     fresh page inside it, runs `fn`, closes the page, and releases
  *     the context. The pool handles backpressure: if all slots are busy
@@ -28,7 +29,8 @@ import { PagePool } from './pagePool.js';
  *     to create an incognito profile + allocate renderer). At 30 req/s
  *     that's 3–4.5 seconds of pure overhead per second of wall-clock.
  *   - Pooled contexts are already warm — the only per-request cost is
- *     newPage() (~5 ms) + clearCookies() on release (~2 ms).
+ *     newPage() (~5 ms) + clearing cookies/storage for the visited origins
+ *     on release.
  *   - Bounded pool = bounded concurrency = predictable RAM. Without a
  *     pool, N concurrent requests open N contexts, each consuming
  *     ~50–100 MB. With a pool of 4, peak RSS is capped regardless of
@@ -260,6 +262,20 @@ export async function withPage<T>(
   // This is a lightweight IPC call (~1 ms) — acceptable per-request.
   await page.setViewportSize(vp);
 
+  // Record every origin this page touches so release() can wipe storage for
+  // exactly those — localStorage/IndexedDB/Cache survive clearCookies().
+  const origins = new Set<string>();
+  const noteOrigin = (url: string) => {
+    try {
+      const u = new URL(url);
+      if (u.protocol === 'http:' || u.protocol === 'https:') origins.add(u.origin);
+    } catch {
+      /* not a URL we can attribute to an origin */
+    }
+  };
+  page.on('request', (req) => noteOrigin(req.url()));
+  page.on('framenavigated', (frame) => noteOrigin(frame.url()));
+
   // Wire abort → early page close so in-flight Playwright calls reject.
   let abortListener: (() => void) | null = null;
   if (signal && !signal.aborted) {
@@ -278,8 +294,8 @@ export async function withPage<T>(
     }
     // Close page (idempotent — if abort already closed it, this is a no-op).
     await page.close().catch(() => {});
-    // Release context back to pool.
-    await p.release(slot).catch(() => {});
+    // Release context back to pool, telling it which origins to wipe.
+    await p.release(slot, origins).catch(() => {});
   }
 }
 

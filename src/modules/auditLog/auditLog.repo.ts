@@ -1,5 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { Internal } from '@shared/errors.js';
+import { getLogger } from '../../shared/logger.js';
 
 const TABLE = 'audit_log';
 
@@ -69,7 +70,7 @@ export function auditLogRepo(db: SupabaseClient) {
         // Fail-open: audit logging should never crash the main operation.
         // Log the error but don't throw — the caller's primary action
         // already succeeded at this point.
-        console.error('[auditLog.insert]', error.message);
+        getLogger().warn({ err: { message: error.message } }, 'audit log insert failed');
       }
     },
 

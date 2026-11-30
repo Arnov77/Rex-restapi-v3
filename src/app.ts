@@ -117,6 +117,7 @@ import meRoutes from './modules/me/me.routes.js';
 import auditLogRoutes from './modules/auditLog/auditLog.routes.js';
 import adminUsersRoutes from './modules/adminUsers/adminUsers.routes.js';
 import { initShortStore, sweep as sweepShortLinks } from './modules/downloaders/_proxy/short-store.js';
+import { initLogger } from './shared/logger.js';
 import { getBrowser, shutdown as shutdownBrowser } from './shared/browser/browserManager.js';
 
 export interface BuildOpts {
@@ -207,6 +208,8 @@ export async function buildApp(opts: BuildOpts = {}): Promise<FastifyInstance> {
   await app.register(supabasePlugin);
   // /p/<id> links must resolve on any instance and outlive a restart.
   initShortStore(app.supabase, app.log);
+  // Modules without a Fastify handle log through the app logger, not console.
+  initLogger(app.log);
   await app.register(swaggerPlugin);
   await app.register(authPlugin);
   await app.register(rateLimitPlugin);

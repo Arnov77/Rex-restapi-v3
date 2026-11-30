@@ -1,5 +1,6 @@
 import { AppError } from '@shared/errors.js';
 import { loadEnv } from '../config/env.js';
+import { getLogger, upstreamErrorSummary } from './logger.js';
 
 /**
  * Round-robin SerpAPI key rotator.
@@ -66,11 +67,11 @@ export async function withSerpApi<T>(fn: (apiKey: string) => Promise<T>): Promis
     try {
       return await fn(key);
     } catch (err) {
-      console.error(`[serpapi] key #${attempt + 1} error:`, {
-        message: (err as any)?.message,
-        status: (err as any)?.status ?? (err as any)?.statusCode,
-        details: JSON.stringify((err as any)?.body ?? '').slice(0, 300),
-      });
+      // Only message/status: provider bodies can echo the query content.
+      getLogger().warn(
+        { ...upstreamErrorSummary(err), key: attempt + 1 },
+        'serpapi key error',
+      );
 
       if (isRetryableSerpApiError(err)) continue;
       throw err;

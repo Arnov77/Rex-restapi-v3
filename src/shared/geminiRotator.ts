@@ -1,6 +1,7 @@
 import { GoogleGenAI } from '@google/genai';
 import { AppError } from '@shared/errors.js';
 import { loadEnv } from '../config/env.js';
+import { getLogger, upstreamErrorSummary } from './logger.js';
 
 /**
  * Round-robin Gemini API key rotator.
@@ -60,12 +61,11 @@ export async function withGemini<T>(fn: (ai: GoogleGenAI) => Promise<T>): Promis
     try {
       return await fn(ai);
     } catch (err) {
-      const status = (err as any)?.status ?? (err as any)?.statusCode;
-      console.error(`[gemini] key #${attempt + 1} error:`, {
-        message: (err as any)?.message,
-        status,
-        details: JSON.stringify((err as any)?.errorDetails ?? (err as any)?.body ?? '').slice(0, 300),
-      });
+      // Only message/status: provider bodies can echo the request content.
+      getLogger().warn(
+        { ...upstreamErrorSummary(err), key: attempt + 1 },
+        'gemini key error',
+      );
       if (isRetryableError(err)) {
         lastError = err;
         continue;

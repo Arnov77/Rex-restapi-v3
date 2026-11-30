@@ -31,7 +31,7 @@ const exifRoutes: FastifyPluginAsyncZod = async (app) => {
   app.post(
     '/',
     {
-      preHandler: [quota, limit],
+      preHandler: [limit, quota],
       schema: {
         tags: ['tools'],
         summary: 'Extract metadata from an image.',

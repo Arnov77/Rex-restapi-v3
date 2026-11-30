@@ -17,7 +17,7 @@ const hitamRoutes: FastifyPluginAsyncZod = async (app) => {
   app.post(
     '/',
     {
-      preHandler: [quota, limit],
+      preHandler: [limit, quota],
       schema: {
         tags: ['tools'],
         summary: "Change a character's skin tone in an image.",

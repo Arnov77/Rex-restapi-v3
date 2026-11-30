@@ -17,7 +17,7 @@ const animeRoutes: FastifyPluginAsyncZod = async (app) => {
   app.post(
     '/',
     {
-      preHandler: [quota, limit],
+      preHandler: [limit, quota],
       schema: {
         tags: ['tools'],
         summary: 'Convert a photo to anime style.',

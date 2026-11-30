@@ -16,7 +16,7 @@ const iqcRoutes: FastifyPluginAsyncZod = async (app) => {
   app.get(
     '/',
     {
-      preHandler: [quota, limit],
+      preHandler: [limit, quota],
       schema: {
         tags: ['maker'],
         summary: 'Render an iPhone-style quote chat image.',

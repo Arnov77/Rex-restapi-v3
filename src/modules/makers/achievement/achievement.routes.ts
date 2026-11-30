@@ -16,7 +16,7 @@ const achievementRoutes: FastifyPluginAsyncZod = async (app) => {
   app.get(
     '/',
     {
-      preHandler: [quota, limit],
+      preHandler: [limit, quota],
       schema: {
         tags: ['maker'],
         summary: 'Generate a Minecraft-style achievement image.',

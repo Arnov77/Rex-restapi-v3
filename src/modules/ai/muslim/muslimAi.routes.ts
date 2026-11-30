@@ -16,7 +16,7 @@ const muslimAiRoutes: FastifyPluginAsyncZod = async (app) => {
   app.get(
     '/',
     {
-      preHandler: [quota, limit],
+      preHandler: [limit, quota],
       schema: {
         tags: ['ai'],
         summary: 'Udin — Islamic-knowledge AI chatbot',

@@ -3,7 +3,8 @@ import { quoteService } from './quote.service.js';
 import { QuoteQuery } from './quote.schemas.js';
 
 const quoteRoutes: FastifyPluginAsyncZod = async (app) => {
-  // Daily quota first (cheap short-circuit), then per-minute rate-limit.
+  // Per-minute rate-limit first, so a throttled request never consumes the
+  // daily quota (counting costs a DB write).
   // Master keys bypass the quota check entirely.
   const quota = app.quota({ message: 'Daily quote quota exceeded' });
 
@@ -20,7 +21,7 @@ const quoteRoutes: FastifyPluginAsyncZod = async (app) => {
   app.get(
     '/',
     {
-      preHandler: [quota, limit],
+      preHandler: [limit, quota],
       schema: {
         tags: ['maker'],
         summary: 'Render a Twitter-style quote card.',

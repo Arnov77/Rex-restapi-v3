@@ -31,7 +31,7 @@ const heruRoutes: FastifyPluginAsyncZod = async (app) => {
   app.get(
     '/',
     {
-      preHandler: [quota, limit],
+      preHandler: [limit, quota],
       schema: {
         tags: ['ai'],
         summary: 'Heru: casual AI chatbot',
@@ -51,7 +51,7 @@ const heruRoutes: FastifyPluginAsyncZod = async (app) => {
   app.post(
     '/',
     {
-      preHandler: [quota, limit],
+      preHandler: [limit, quota],
       schema: {
         tags: ['ai'],
         summary: 'Heru: casual AI chatbot (JSON body)',

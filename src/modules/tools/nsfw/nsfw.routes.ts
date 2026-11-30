@@ -17,7 +17,7 @@ const nsfwRoutes: FastifyPluginAsyncZod = async (app) => {
   });
 
   app.post('/', {
-    preHandler: [quota, limit],
+    preHandler: [limit, quota],
     schema: {
       tags: ['tools'],
       summary: 'Detect unsafe (NSFW) content in an image.',

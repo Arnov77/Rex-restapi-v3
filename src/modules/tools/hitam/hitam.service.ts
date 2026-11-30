@@ -1,6 +1,6 @@
 import { Client } from '@gradio/client';
 import { AppError } from '@shared/errors.js';
-import { assertPublicUrl } from '@shared/utils/ssrfGuard.js';
+import { ssrfSafeFetch } from '@shared/utils/ssrfFetch.js';
 import { loadEnv } from '../../../config/env.js';
 import { HITAM_STYLE, HITAM_PROMPT } from './hitam.schemas.js';
 
@@ -115,9 +115,7 @@ async function hitamFromBase64(imgsJson: string, seed?: number): Promise<HitamRe
  * Handler jika input berupa URL gambar
  */
 export async function hitamFromUrl(imageUrl: string, seed?: number): Promise<HitamResult> {
-  await assertPublicUrl(imageUrl);
-  
-  const imgRes = await fetch(imageUrl);
+  const imgRes = await ssrfSafeFetch(imageUrl);
   if (!imgRes.ok) throw new AppError(400, 'HITAM_FETCH_FAILED', `Failed to fetch image: ${imgRes.status}`, null, 'Could not access that image URL. Make sure it is valid and publicly accessible.');
   
   const imgBuf = Buffer.from(await imgRes.arrayBuffer());

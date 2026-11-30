@@ -92,7 +92,9 @@ describe('authPlugin.authenticate (JWT guard)', () => {
   it('rejects requests without an Authorization header (401)', async () => {
     const res = await app.inject({ method: 'GET', url: '/protected' });
     expect(res.statusCode).toBe(401);
-    expect(res.json()).toMatchObject({ ok: false, error: { code: 'UNAUTHORIZED' } });
+    // The error handler returns a sanitized, status-based message only — no
+    // `code`, no internal detail (README documents `{ ok, error: { message } }`).
+    expect(res.json()).toEqual({ ok: false, error: { message: 'Authentication required.' } });
     expect(usersRepoMock.findById).not.toHaveBeenCalled();
   });
 
@@ -103,7 +105,7 @@ describe('authPlugin.authenticate (JWT guard)', () => {
       headers: { authorization: 'Basic dXNlcjpwYXNz' },
     });
     expect(res.statusCode).toBe(401);
-    expect(res.json().error.code).toBe('UNAUTHORIZED');
+    expect(res.json().error.message).toBe('Authentication required.');
   });
 
   it('rejects an API-key-shaped bearer (rex_*) instead of JWT', async () => {
@@ -113,20 +115,20 @@ describe('authPlugin.authenticate (JWT guard)', () => {
       headers: { authorization: 'Bearer rex_thisIsAnApiKeyNotAJwt' },
     });
     // A rex_*-shaped bearer is treated as an API key by the global preHandler;
-    // an unrecognised key now fails loudly with 401 INVALID_API_KEY rather than
-    // falling through to the JWT path.
+    // an unrecognised key now fails loudly with 401 rather than falling
+    // through to the JWT path. The body stays sanitized (see the first test).
     expect(res.statusCode).toBe(401);
-    expect(res.json().error.message).toMatch(/not recognised|missing|invalid/i);
+    expect(res.json().error.message).toBe('Authentication required.');
   });
 
-  it('rejects a tampered/invalid JWT (401, "Invalid token")', async () => {
+  it('rejects a tampered/invalid JWT (401)', async () => {
     const res = await app.inject({
       method: 'GET',
       url: '/protected',
       headers: { authorization: 'Bearer not.a.real.jwt' },
     });
     expect(res.statusCode).toBe(401);
-    expect(res.json().error.message).toBe('Invalid token');
+    expect(res.json().error.message).toBe('Authentication required.');
   });
 
   it('rejects a JWT signed with the wrong secret', async () => {
@@ -137,11 +139,11 @@ describe('authPlugin.authenticate (JWT guard)', () => {
       headers: { authorization: `Bearer ${bad}` },
     });
     expect(res.statusCode).toBe(401);
-    expect(res.json().error.message).toBe('Invalid token');
+    expect(res.json().error.message).toBe('Authentication required.');
     expect(usersRepoMock.findById).not.toHaveBeenCalled();
   });
 
-  it('rejects an expired JWT with "Token expired"', async () => {
+  it('rejects an expired JWT', async () => {
     const expired = sign({ sub: 'u-1', type: 'access' }, { expiresIn: -10 });
     const res = await app.inject({
       method: 'GET',
@@ -149,7 +151,7 @@ describe('authPlugin.authenticate (JWT guard)', () => {
       headers: { authorization: `Bearer ${expired}` },
     });
     expect(res.statusCode).toBe(401);
-    expect(res.json().error.message).toBe('Token expired');
+    expect(res.json().error.message).toBe('Authentication required.');
   });
 
   it('rejects a valid JWT whose user no longer exists', async () => {
@@ -161,7 +163,7 @@ describe('authPlugin.authenticate (JWT guard)', () => {
       headers: { authorization: `Bearer ${token}` },
     });
     expect(res.statusCode).toBe(401);
-    expect(res.json().error.message).toBe('User no longer exists');
+    expect(res.json().error.message).toBe('Authentication required.');
   });
 
   it('accepts a valid JWT, attaches sanitized user to req', async () => {
@@ -185,7 +187,7 @@ describe('authPlugin.requireMaster (API key tier guard)', () => {
   it('forbids when no API key is supplied (403)', async () => {
     const res = await app.inject({ method: 'GET', url: '/master-only' });
     expect(res.statusCode).toBe(403);
-    expect(res.json().error.code).toBe('FORBIDDEN');
+    expect(res.json().error.message).toBe('Access denied.');
   });
 
   it('rejects an API key with a wrong format (not rex_*) at preHandler', async () => {
@@ -195,7 +197,7 @@ describe('authPlugin.requireMaster (API key tier guard)', () => {
       headers: { 'x-api-key': 'plain-string-no-prefix' },
     });
     expect(res.statusCode).toBe(401);
-    expect(res.json().error.message).toMatch(/format/i);
+    expect(res.json().error.message).toBe('Authentication required.');
   });
 
   it('forbids when the supplied key is a "user" tier', async () => {
@@ -222,10 +224,11 @@ describe('authPlugin.requireMaster (API key tier guard)', () => {
 
   it('rejects revoked keys with 401 (was: silently degrade to anon → 403)', async () => {
     // Hardening from the rate-limit-leak fix: a syntactically valid
-    // key that lookup says is revoked now returns 401 INVALID/REVOKED
-    // at preHandler instead of being treated as anon. This stops the
-    // ghost "I'm logged in but headers say 100/day" reports we got
-    // when stale clients held a regenerated-out key.
+    // key that lookup says is revoked now returns 401 at preHandler
+    // instead of being treated as anon. This stops the ghost "I'm
+    // logged in but headers say 100/day" reports we got when stale
+    // clients held a regenerated-out key. The body is sanitized, so
+    // the status code is the observable signal.
     apiKeysRepoMock.findByHash.mockResolvedValue({
       id: 'k-master',
       tier: 'master',
@@ -245,10 +248,10 @@ describe('authPlugin.requireMaster (API key tier guard)', () => {
       headers: { 'x-api-key': 'rex_revoked-master-key' },
     });
     expect(res.statusCode).toBe(401);
-    expect(res.json().error.code).toBe('REVOKED_API_KEY');
+    expect(res.json().error.message).toBe('Authentication required.');
   });
 
-  it('rejects unknown-hash keys with 401 INVALID_API_KEY', async () => {
+  it('rejects unknown-hash keys with 401', async () => {
     // Same hardening: a syntactically valid key whose hash doesn't
     // match any row (deleted, never existed, regenerated and the
     // client kept the old plaintext) now fails loudly.
@@ -259,7 +262,7 @@ describe('authPlugin.requireMaster (API key tier guard)', () => {
       headers: { 'x-api-key': 'rex_unknown-hash' },
     });
     expect(res.statusCode).toBe(401);
-    expect(res.json().error.code).toBe('INVALID_API_KEY');
+    expect(res.json().error.message).toBe('Authentication required.');
   });
 
   it('allows a valid master-tier key', async () => {

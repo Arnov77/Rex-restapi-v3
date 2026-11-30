@@ -46,7 +46,7 @@ const stickerRoutes: FastifyPluginAsyncZod = async (app) => {
   app.get(
     '/',
     {
-      preHandler: [quota, limit],
+      preHandler: [limit, quota],
       schema: {
         tags: ['maker'],
         summary: 'Fetch and convert a Telegram sticker.',
@@ -74,7 +74,7 @@ const stickerRoutes: FastifyPluginAsyncZod = async (app) => {
   app.get(
     '/pack',
     {
-      preHandler: [quota, limit],
+      preHandler: [limit, quota],
       schema: {
         tags: ['maker'],
         summary: 'Fetch and convert a Telegram sticker pack.',

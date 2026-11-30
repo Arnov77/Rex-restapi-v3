@@ -18,7 +18,7 @@ const changebgRoutes: FastifyPluginAsyncZod = async (app) => {
   app.post(
     '/',
     {
-      preHandler: [quota, limit],
+      preHandler: [limit, quota],
       schema: {
         tags: ['tools'],
         summary: "Replace an image's background with a solid color.",

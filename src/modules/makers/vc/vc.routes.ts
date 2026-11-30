@@ -20,7 +20,7 @@ const vcRoutes: FastifyPluginAsyncZod = async (app) => {
   app.get(
     '/',
     {
-      preHandler: [quota, limit],
+      preHandler: [limit, quota],
       schema: {
         tags: ['maker'],
         summary: 'Apply an audio effect to an audio file.',

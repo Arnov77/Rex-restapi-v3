@@ -3,7 +3,8 @@ import { bratService } from './brat.service.js';
 import { BratQuery } from './brat.schemas.js';
 
 const bratRoutes: FastifyPluginAsyncZod = async (app) => {
-  // Daily quota first (cheap short-circuit), then per-minute rate-limit.
+  // Per-minute rate-limit first, so a throttled request never consumes the
+  // daily quota (counting costs a DB write).
   // Master keys bypass the quota check entirely.
   const quota = app.quota({ message: 'Daily brat quota exceeded' });
 
@@ -21,7 +22,7 @@ const bratRoutes: FastifyPluginAsyncZod = async (app) => {
   app.get(
     '/',
     {
-      preHandler: [quota, limit],
+      preHandler: [limit, quota],
       schema: {
         tags: ['maker'],
         summary: 'Render a brat-style caption image.',

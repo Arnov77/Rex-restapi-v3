@@ -156,7 +156,14 @@ const meRoutes: FastifyPluginAsyncZod = async (app) => {
       },
     },
     async (req) => {
+      // Capture the key id first: deleteAccount removes the user row and the
+      // key, so it can't be looked up afterwards.
+      const keyId = await meService(app.supabase)
+        .getMe(userId(req))
+        .then((u) => u.apiKeyId);
       await accountDeletionService(app.supabase).deleteAccount(userId(req), req.body.password);
+      // The deleted account's key must stop working now, not after cache TTL.
+      if (keyId) app.apiKeyCache?.invalidateById(keyId);
       return { ok: true as const };
     },
   );
@@ -178,6 +185,9 @@ const meRoutes: FastifyPluginAsyncZod = async (app) => {
     },
     async (req) => {
       const result = await meService(app.supabase).regenerateKey(userId(req), req.body.password);
+      // Drop the old record so the rotated-out secret stops authenticating
+      // now instead of after the cache TTL.
+      app.apiKeyCache?.invalidateById(result.record.id);
       const view = apiKeysService(app.supabase).repo.publicView(result.record);
       return { ok: true as const, data: { plaintext: result.plaintext, key: view } };
     },

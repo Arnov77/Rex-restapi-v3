@@ -18,8 +18,8 @@ const usersRepoMock = {
   setPasswordHash: vi.fn(),
   rotatePassword: vi.fn().mockResolvedValue(undefined),
   publicView: vi.fn((rec: any) => {
-    const { passwordHash: _h, ...rest } = rec;
-    return rest;
+    const { passwordHash, providerId: _p, passwordChangedAt: _c, ...rest } = rec;
+    return { ...rest, hasPassword: passwordHash !== null };
   }),
 };
 
@@ -92,6 +92,12 @@ const userRecord = {
   apiKeyId: KEY_ID,
   createdAt: '2026-01-01T00:00:00Z',
   lastLoginAt: null,
+  // Required by usersRepo.publicView + the MeResponse schema; a fixture
+  // without them fails response serialization with a 500.
+  provider: 'password',
+  providerId: null,
+  displayName: null,
+  passwordChangedAt: null,
 };
 
 const keyRecord = {
@@ -143,8 +149,8 @@ beforeEach(async () => {
     return rest;
   });
   usersRepoMock.publicView.mockImplementation((rec: any) => {
-    const { passwordHash: _h, ...rest } = rec;
-    return rest;
+    const { passwordHash, providerId: _p, passwordChangedAt: _c, ...rest } = rec;
+    return { ...rest, hasPassword: passwordHash !== null };
   });
   supabaseFromMock.select.mockClear().mockReturnThis();
   supabaseFromMock.eq.mockClear().mockReturnThis();

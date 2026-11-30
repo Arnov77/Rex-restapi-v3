@@ -3,7 +3,8 @@ import { screenshotService } from './screenshot.service.js';
 import { ScreenshotQuery } from './screenshot.schemas.js';
 
 const screenshotRoutes: FastifyPluginAsyncZod = async (app) => {
-  // Daily quota first (cheap short-circuit), then per-minute rate-limit.
+  // Per-minute rate-limit first, so a throttled request never consumes the
+  // daily quota (counting costs a DB write).
   // Master keys bypass the quota check entirely.
   const quota = app.quota({ message: 'Daily screenshot quota exceeded' });
 
@@ -20,7 +21,7 @@ const screenshotRoutes: FastifyPluginAsyncZod = async (app) => {
   app.get(
     '/',
     {
-      preHandler: [quota, limit],
+      preHandler: [limit, quota],
       schema: {
         tags: ['tools'],
         summary: 'Capture a screenshot of a public URL.',

@@ -16,7 +16,7 @@ const fakeffRoutes: FastifyPluginAsyncZod = async (app) => {
   app.get(
     '/',
     {
-      preHandler: [quota, limit],
+      preHandler: [limit, quota],
       schema: {
         tags: ['maker'],
         summary: 'Generate a fake FF lobby image with a random template and local custom font.',

@@ -62,13 +62,17 @@ COPY src/modules/makers/achievement/assets ./dist/modules/makers/achievement/ass
 # MIQ embeds the bundled Lora woff2 files as @font-face data URIs (no Google
 # Fonts network fetch); they are read from disk at startup.
 COPY src/modules/makers/miq/assets ./dist/modules/makers/miq/assets
+# Game question banks are read from disk at runtime (readFileSync, not bundled
+# by tsc) — without these, every games endpoint throws DATA_NOT_FOUND.
+COPY data ./dist/data
 # Static landing page is served by Fastify at runtime.
 COPY public ./public
 # Schema kept for ops (run once via Supabase SQL editor on first deploy).
 COPY supabase ./supabase
-
+COPY data ./data
 # Run as the unprivileged `node` user that ships with the official image.
 # Chromium especially appreciates not running as root.
+RUN mkdir -p /app/.ytdlp-temp /app/downloads && chown node:node /app/.ytdlp-temp /app/downloads
 USER node
 
 EXPOSE 3000

@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import sharp from 'sharp';
 import { Internal } from '@shared/errors.js';
 import { LruCache } from '@shared/utils/lruCache.js';
-import { assertPublicUrl } from '@shared/utils/ssrfGuard.js';
+import { ssrfSafeFetch } from '@shared/utils/ssrfFetch.js';
 import type { LqQuery } from './lq.schemas.js';
 
 export interface LqResult {
@@ -120,8 +120,8 @@ export async function generate(
   opts: LqQuery,
   { signal }: LqGenerateOptions = {},
 ): Promise<LqResult> {
-  await assertPublicUrl(opts.image);
-
+  // ssrfSafeFetch re-validates every redirect hop; assertPublicUrl alone
+  // followed by a plain fetch would let a 30x redirect reach internal hosts.
   const key = cacheKey(opts);
 
   const cached = cache.get(key);
@@ -147,7 +147,7 @@ async function renderOnce(
   opts: LqQuery,
   signal?: AbortSignal,
 ): Promise<LqResult> {
-  const res = await fetch(opts.image, { signal });
+  const res = await ssrfSafeFetch(opts.image, { signal });
 
   if (!res.ok) {
     throw Internal(`Failed to fetch image: ${res.statusText}`);

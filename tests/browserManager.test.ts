@@ -10,6 +10,10 @@ function makePage() {
     _kind: 'page',
     // Pooled withPage sets the viewport per-acquire and closes the page on release.
     setViewportSize: vi.fn(async () => {}),
+    // withPage installs a request-level SSRF guard on every page.
+    route: vi.fn(async () => {}),
+    // WebSockets bypass page.route, so they get their own guard.
+    routeWebSocket: vi.fn(async () => {}),
     close: vi.fn(async () => {}),
   };
 }
@@ -21,6 +25,8 @@ function makeContext() {
     // Pool clears cookies on release instead of closing the context (reuse).
     clearCookies: vi.fn(async () => {}),
     close: vi.fn(async () => {}),
+    // withPage opens a CDP session to catch redirect hops page.route misses.
+    newCDPSession: vi.fn(async () => ({ send: vi.fn(async () => {}), on: vi.fn() })),
   };
   return ctx;
 }

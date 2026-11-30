@@ -16,7 +16,7 @@ const combineRoutes: FastifyPluginAsyncZod = async (app) => {
   app.post(
     '/',
     {
-      preHandler: [quota, limit],
+      preHandler: [limit, quota],
       schema: {
         tags: ['tools'],
         summary: 'Combine multiple images into one with a caption banner.',

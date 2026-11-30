@@ -2,6 +2,8 @@ import type { Browser, BrowserContext, BrowserContextOptions, Page } from 'playw
 import { chromium } from 'playwright-core';
 import { loadEnv } from '../../config/env.js';
 import { Internal } from '../errors.js';
+import { assertPublicUrl, isPrivateIP } from '../utils/ssrfGuard.js';
+import net from 'node:net';
 import { PagePool } from './pagePool.js';
 
 /**
@@ -112,6 +114,74 @@ export interface WithPageOptions extends BrowserContextOptions {
 }
 
 /**
+ * Minimal surface of a CDP session the redirect guard needs. Structural so
+ * tests can pass a stub instead of a real Chromium session.
+ */
+export interface CdpRequestGuardSession {
+  on(event: 'Fetch.requestPaused', listener: (event: FetchRequestPausedEvent) => void): void;
+  send(method: 'Fetch.failRequest', params: { requestId: string; errorReason: 'BlockedByClient' }): Promise<unknown>;
+  send(method: 'Fetch.continueRequest', params: { requestId: string }): Promise<unknown>;
+}
+
+export interface FetchRequestPausedEvent {
+  requestId: string;
+  request: { url: string };
+}
+
+/**
+ * Refuse requests whose target is a private/reserved address.
+ *
+ * Why CDP: page.route does NOT see redirect hops — Chromium follows a 30x to
+ * another host without telling Playwright. Pausing at the Fetch layer catches
+ * every hop. Literal IPs are decided locally; hostnames are resolved so a
+ * redirect to e.g. "metadata.internal" is caught too. Verdicts are cached per
+ * page so a media-heavy render doesn't pay a DNS lookup per subresource.
+ *
+ * Caller enables the Fetch domain afterwards; see withPage.
+ */
+export function installCdpRedirectGuard(cdp: CdpRequestGuardSession): void {
+  const hostVerdicts = new Map<string, boolean>();
+  const isBlockedHost = async (host: string): Promise<boolean> => {
+    if (net.isIP(host) !== 0) return isPrivateIP(host);
+    const cached = hostVerdicts.get(host);
+    if (cached !== undefined) return cached;
+    let blocked: boolean;
+    try {
+      await assertPublicUrl(`http://${host}/`);
+      blocked = false;
+    } catch {
+      // Covers both "resolves private" and "cannot resolve at all". Failing
+      // closed here is right: an unresolvable host cannot be served anyway.
+      blocked = true;
+    }
+    hostVerdicts.set(host, blocked);
+    return blocked;
+  };
+
+  cdp.on('Fetch.requestPaused', async (event) => {
+    const url = event.request.url;
+    let blocked = false;
+    if (/^https?:/i.test(url)) {
+      try {
+        const host = new URL(url).hostname.replace(/^\[|\]$/g, '').toLowerCase();
+        blocked = await isBlockedHost(host);
+      } catch {
+        blocked = false;
+      }
+    }
+    try {
+      if (blocked) {
+        await cdp.send('Fetch.failRequest', { requestId: event.requestId, errorReason: 'BlockedByClient' });
+      } else {
+        await cdp.send('Fetch.continueRequest', { requestId: event.requestId });
+      }
+    } catch {
+      /* page closed / request already resolved */
+    }
+  });
+}
+
+/**
  * Run `fn` inside a pooled page. Handles acquire → newPage → fn →
  * page.close → release in one call. This is the primary entry point
  * for screenshot/brat/quote services.
@@ -134,6 +204,57 @@ export async function withPage<T>(
   const vp = viewport ?? DEFAULT_VIEWPORT;
 
   const page = await slot.context.newPage();
+
+  // Every request the page makes (initial navigation, redirects, <img src>,
+  // subresources) is checked against the same private-IP rules. Call sites
+  // already assertPublicUrl on their input, but Chromium follows 30x and
+  // loads embedded URLs itself, so the guard has to live at the network layer.
+  await page.route('**/*', async (route) => {
+    const url = route.request().url();
+    // Non-network schemes (data:, blob:) carry no host to resolve. Nothing
+    // else gets a pass: page.route only sees http(s), so anything unexpected
+    // here is safer blocked than forwarded.
+    if (/^(data|blob):/i.test(url)) {
+      await route.continue().catch(() => {});
+      return;
+    }
+    try {
+      await assertPublicUrl(url);
+      await route.continue();
+    } catch {
+      await route.abort('blockedbyclient').catch(() => {});
+    }
+  });
+
+  // page.route does NOT see redirect hops: a 30x to another host is followed
+  // by Chromium without telling Playwright (verified against real Chromium —
+  // a 302 to 169.254.169.254 reaches the network and never hits page.route).
+  // Pause every request at the CDP layer instead and fail private targets.
+  const cdp = await slot.context.newCDPSession(page);
+  installCdpRedirectGuard(cdp);
+  await cdp.send('Fetch.enable', {
+    patterns: [{ urlPattern: '*', requestStage: 'Request' }],
+  });
+
+  // WebSockets are NOT part of page.route — without this they go straight
+  // out with no host check at all. Check the handshake URL against the same
+  // public-IP rules and close anything blocked instead of connecting.
+  await page.routeWebSocket(/.*/, async (ws) => {
+    let ok = false;
+    try {
+      await assertPublicUrl(ws.url(), { allowedSchemes: ['ws:', 'wss:'] });
+      ok = true;
+    } catch {
+      ok = false;
+    }
+    if (!ok) {
+      await ws.close({ code: 1008, reason: 'blocked' }).catch(() => {});
+      return;
+    }
+    const server = ws.connectToServer();
+    ws.onMessage((m) => server.send(m));
+    server.onMessage((m) => ws.send(m));
+  });
 
   // If the viewport doesn't match the slot's default, override it.
   // This is a lightweight IPC call (~1 ms) — acceptable per-request.

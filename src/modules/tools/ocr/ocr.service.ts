@@ -1,6 +1,6 @@
 import { AppError } from '@shared/errors.js';
 import { withGemini } from '@shared/geminiRotator.js';
-import { assertPublicUrl } from '@shared/utils/ssrfGuard.js';
+import { ssrfSafeFetch } from '@shared/utils/ssrfFetch.js';
 
 export interface OcrResult {
   text: string;
@@ -146,10 +146,8 @@ export async function ocrFromBuffer(buffer: Buffer, mimeType: string, lang?: str
 // ─── OCR dari URL ─────────────────────────────────────────────────────────────
 
 export async function ocrFromUrl(imageUrl: string, lang?: string): Promise<OcrResult> {
-  await assertPublicUrl(imageUrl);
-
   // Deteksi mime type dari URL
-  const res = await fetch(imageUrl, { method: 'HEAD' });
+  const res = await ssrfSafeFetch(imageUrl, { method: 'HEAD' });
   if (!res.ok) {
     throw new AppError(400, 'OCR_FETCH_FAILED', `Gagal mengambil gambar dari URL: ${res.status} ${res.statusText}`);
   }

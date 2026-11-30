@@ -4,6 +4,7 @@ import { statSync, createReadStream } from 'node:fs';
 import { basename } from 'node:path';
 import { ytdlpDownloadAudio, getTempDir } from './ytdlp.js';
 import { shortProxyUrl } from '@modules/downloaders/_proxy/proxy.token.js';
+import { publicBaseUrl } from '@shared/utils/publicBaseUrl.js';
 
 const Ytmp3Query = z.object({
   url: z.string().url().refine(
@@ -40,7 +41,7 @@ const ytmp3Routes: FastifyPluginAsyncZod = async (app) => {
     async (req) => {
       const result = await ytdlpDownloadAudio(req.query.url);
 
-      const base = `${req.protocol}://${req.host}`;
+      const base = publicBaseUrl(req);
       const fileId = basename(result.filePath);
       const internalUrl = `${base}/api/downloader/ytmp3/file/${fileId}`;
       const proxyUrl = shortProxyUrl(base, internalUrl, {

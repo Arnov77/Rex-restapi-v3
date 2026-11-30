@@ -2,6 +2,7 @@ import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { FacebookQuery, FacebookResponse } from './facebook.schemas.js';
 import { downloadFacebook } from './facebook.service.js';
 import { shortProxyUrl } from '@modules/downloaders/_proxy/proxy.token.js';
+import { publicBaseUrl } from '@shared/utils/publicBaseUrl.js';
 
 const facebookRoutes: FastifyPluginAsyncZod = async (app) => {
   // Downloads are the most expensive thing we serve (yt-dlp/ffmpeg plus
@@ -31,7 +32,7 @@ const facebookRoutes: FastifyPluginAsyncZod = async (app) => {
     async (req) => {
       const result = await downloadFacebook(req.query.url);
 
-      const base = `${req.protocol}://${req.host}`;
+      const base = publicBaseUrl(req);
       const media = result.media.map((m, i) => {
         const ext = m.type === 'video' ? 'mp4' : 'jpg';
         const ct = m.type === 'video' ? 'video/mp4' : 'image/jpeg';

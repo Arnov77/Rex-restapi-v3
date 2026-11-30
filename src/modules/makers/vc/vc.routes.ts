@@ -4,6 +4,7 @@ import { basename } from 'node:path';
 import { vcService } from './vc.service.js';
 import { VcQuery } from './vc.schemas.js';
 import { shortProxyUrl } from '@modules/downloaders/_proxy/proxy.token.js';
+import { publicBaseUrl } from '@shared/utils/publicBaseUrl.js';
 
 const vcRoutes: FastifyPluginAsyncZod = async (app) => {
   const quota = app.quota({ message: 'Daily VC quota exceeded' });
@@ -33,7 +34,7 @@ const vcRoutes: FastifyPluginAsyncZod = async (app) => {
 
       const result = await vcService.generate(req.query, { signal: ac.signal });
 
-      const base       = `${req.protocol}://${req.host}`;
+      const base       = publicBaseUrl(req);
       const fileId     = basename(result.filePath);
       const internalUrl = `${base}/api/maker/vc/file/${fileId}`;
 

@@ -7,6 +7,7 @@ import { shortProxyUrl } from '@modules/downloaders/_proxy/proxy.token.js';
 import { cache, inflight, normalizeQuery, trackFile, type DeezloadEntry } from './deezload.store.js';
 
 import { loadEnv as _loadEnv } from '../../../config/env.js';
+import { publicBaseUrl } from '@shared/utils/publicBaseUrl.js';
 const _env = _loadEnv();
 const DOWNLOAD_DIR = _env.DEEZLOAD_DOWNLOAD_DIR
   ? resolve(_env.DEEZLOAD_DOWNLOAD_DIR)
@@ -55,7 +56,7 @@ const deezloadRoutes: FastifyPluginAsyncZod = async (app) => {
     },
     async (req, reply) => {
       const { title, artist } = parseQuery(req.query.query);
-      const base = `${req.protocol}://${req.host}`;
+      const base = publicBaseUrl(req);
 
       const key = normalizeQuery(title) + (artist ? `|${artist.toLowerCase()}` : '');
       const hitsBefore = cache.hits;

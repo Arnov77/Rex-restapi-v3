@@ -5,6 +5,7 @@ import { SpotifyQuery, SpotifyResponse } from './spotify.schemas.js';
 import { downloadSpotify } from './spotify.service.js';
 import { getSpotifyFile } from './spotify.store.js';
 import { shortProxyUrl } from '@modules/downloaders/_proxy/proxy.token.js';
+import { publicBaseUrl } from '@shared/utils/publicBaseUrl.js';
 
 const spotifyRoutes: FastifyPluginAsyncZod = async (app) => {
   const limit = app.rateLimit({
@@ -29,7 +30,7 @@ const spotifyRoutes: FastifyPluginAsyncZod = async (app) => {
       },
     },
     async (req) => {
-      const base = `${req.protocol}://${req.host}`;
+      const base = publicBaseUrl(req);
       const { type, tracks } = await downloadSpotify(req.query.q, base);
       return { ok: true as const, data: { type, tracks } };
     },

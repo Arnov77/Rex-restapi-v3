@@ -7,6 +7,7 @@ import { randomBytes } from 'node:crypto';
 import { TtsQuery, TtsResponse } from './tts.schemas.js';
 import { generateTts, VOICES } from './tts.service.js';
 import { shortProxyUrl } from '@modules/downloaders/_proxy/proxy.token.js';
+import { publicBaseUrl } from '@shared/utils/publicBaseUrl.js';
 
 const TTS_TEMP_DIR = join(tmpdir(), 'rexapi-tts');
 
@@ -81,7 +82,7 @@ const ttsRoutes: FastifyPluginAsyncZod = async (app) => {
       // Mode baru: return JSON berisi proxy URL
       const { id } = createTtsFile(buffer);
 
-      const base = `${req.protocol}://${req.host}`;
+      const base = publicBaseUrl(req);
 
       const currentPath = new URL(req.url, base).pathname.replace(/\/$/, '');
       const internalUrl = `${base}${currentPath}/file/${id}`;

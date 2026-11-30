@@ -5,6 +5,7 @@ import { basename } from 'node:path';
 import { downloadYoutube } from './youtube.service.js';
 import { getTempDir } from './ytdlp.js';
 import { shortProxyUrl } from '@modules/downloaders/_proxy/proxy.token.js';
+import { publicBaseUrl } from '@shared/utils/publicBaseUrl.js';
 
 const YoutubeQuery = z.object({
   url: z.string().url().refine(
@@ -44,7 +45,7 @@ const youtubeRoutes: FastifyPluginAsyncZod = async (app) => {
       const result = await downloadYoutube(req.query.url, quality);
       const media = result.media[0]!;
 
-      const base = `${req.protocol}://${req.host}`;
+      const base = publicBaseUrl(req);
       const fileId = basename(media.filePath);
       const internalUrl = `${base}/api/downloader/youtube/file/${fileId}`;
       const proxyUrl = shortProxyUrl(base, internalUrl, {

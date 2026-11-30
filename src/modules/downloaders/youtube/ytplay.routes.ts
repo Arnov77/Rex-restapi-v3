@@ -4,6 +4,7 @@ import { basename } from 'node:path';
 import { ytdlpDownloadAudio, getTempDir } from './ytdlp.js';
 import { YtPlayQuery } from './ytplay.schemas.js';
 import { shortProxyUrl } from '@modules/downloaders/_proxy/proxy.token.js';
+import { publicBaseUrl } from '@shared/utils/publicBaseUrl.js';
 
 function isYoutubeUrl(value: string): boolean {
   try {
@@ -55,7 +56,7 @@ const ytplayRoutes: FastifyPluginAsyncZod = async (app) => {
       const parsed = toYtDlpInput(req.query.query);
       const result = await ytdlpDownloadAudio(parsed.input);
 
-      const base = `${req.protocol}://${req.host}`;
+      const base = publicBaseUrl(req);
       const fileId = basename(result.filePath);
       const internalUrl = `${base}/api/downloader/ytplay/file/${fileId}`;
       const safeTitle = result.title.replace(/[^a-zA-Z0-9 _-]/g, '').trim() || 'youtube-audio';

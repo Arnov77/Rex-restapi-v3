@@ -3,24 +3,14 @@ import { statSync, createReadStream } from 'node:fs';
 import { basename } from 'node:path';
 import { ytdlpDownloadAudio, getTempDir } from './ytdlp.js';
 import { YtPlayQuery } from './ytplay.schemas.js';
+import { isYoutubeHost } from './youtube.schemas.js';
 import { shortProxyUrl } from '@modules/downloaders/_proxy/proxy.token.js';
 import { publicBaseUrl } from '@shared/utils/publicBaseUrl.js';
-
-function isYoutubeUrl(value: string): boolean {
-  try {
-    const url = new URL(value);
-    return /(^|\.)youtube\.com$/i.test(url.hostname)
-      || /(^|\.)youtu\.be$/i.test(url.hostname)
-      || /(^|\.)youtube-nocookie\.com$/i.test(url.hostname);
-  } catch {
-    return false;
-  }
-}
 
 function toYtDlpInput(query: string): { input: string; type: 'url' | 'search' } {
   const trimmed = query.trim();
 
-  if (isYoutubeUrl(trimmed)) {
+  if (isYoutubeHost(trimmed)) {
     return { input: trimmed, type: 'url' };
   }
 

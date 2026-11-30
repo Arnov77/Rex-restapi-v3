@@ -1,3 +1,4 @@
+import { unlinkSync } from 'node:fs';
 import { randomBytes } from 'node:crypto';
 
 interface SpotifyEntry {
@@ -12,7 +13,16 @@ const TTL_MS = 10 * 60 * 1000; // 10 menit
 setInterval(() => {
   const now = Date.now();
   for (const [key, entry] of store) {
-    if (entry.expiresAt < now) store.delete(key);
+    if (entry.expiresAt < now) {
+      store.delete(key);
+      // Drop the file too: the store holds the temp path, not a copy, so an
+      // evicted entry would otherwise orphan it on disk forever.
+      try {
+        unlinkSync(entry.filePath);
+      } catch {
+        /* already gone */
+      }
+    }
   }
 }, TTL_MS).unref();
 

@@ -14,6 +14,35 @@ const execFileAsync = promisify(execFile);
 const TEMP_BASE = join(tmpdir(), 'rex-spotify');
 mkdirSync(TEMP_BASE, { recursive: true });
 
+/**
+ * Caps for playlist/album downloads.
+ *
+ * Each track spawns a yt-dlp process with a 60s timeout, three at a time.
+ * Without a cap a 2,000-track playlist holds one request for hours, burns
+ * thousands of processes, and cannot finish before any client gives up —
+ * so the work is wasted either way. 50 tracks is ~17 sequential batches,
+ * still a long request, which is why the deadline exists below.
+ */
+export const MAX_TRACKS = 50;
+/** Total wall-clock budget for one download call (all tracks together). */
+export const DOWNLOAD_DEADLINE_MS = 10 * 60 * 1000;
+
+/** Throws 504 once the deadline passes, so in-flight batches stop promptly. */
+function assertWithinDeadline(deadline: number): void {
+  if (Date.now() >= deadline) {
+    throw new AppError(504, 'SPOTIFY_TIMEOUT', 'Download timeout — coba lagi atau gunakan track tunggal');
+  }
+}
+
+/** Remove every file in a per-request temp dir (success and failure). */
+function cleanTempDir(tempDir: string): void {
+  try {
+    for (const f of readdirSync(tempDir)) unlinkSync(join(tempDir, f));
+  } catch {
+    /* best effort */
+  }
+}
+
 export interface SpotifyTrack {
   title: string;
   artist: string;
@@ -292,36 +321,32 @@ async function fetchPlaylistTracksViaEmbed(playlistId: string): Promise<{ tracks
   return { tracks, playlistName };
 }
 
-async function downloadWithSpotdl(
-  input: string,
-  type: 'track' | 'album' | 'playlist',
+/** Map tracks through yt-dlp in batches of 3, honouring the track cap and deadline. */
+async function downloadAll(
+  metas: SpotifyTrackMeta[],
+  playlist: string | null,
   tempDir: string,
   cookiesPath: string,
   base: string,
-): Promise<{ type: 'track' | 'album' | 'playlist'; tracks: SpotifyTrack[] }> {
-  // Step 1: Extract track list via spotdl save (cepat, tanpa download)
-  const playlistId = extractSpotifyId(input);
-  const { tracks: entries, playlistName } = await fetchPlaylistTracksViaEmbed(playlistId);
-  if (!entries.length) {
-    throw new AppError(404, 'SPOTIFY_PLAYLIST_EMPTY', 'Playlist kosong atau tidak bisa diakses');
+  deadline: number,
+): Promise<SpotifyTrack[]> {
+  if (metas.length > MAX_TRACKS) {
+    throw new AppError(
+      413,
+      'SPOTIFY_PLAYLIST_TOO_LARGE',
+      `Playlist berisi ${metas.length} track, maksimal ${MAX_TRACKS} per request. ` +
+        'Gunakan link track atau album, atau pecah playlist-nya.',
+    );
   }
 
-  // Step 2: Download semua track via yt-dlp parallel (concurrency 3)
   const CONCURRENCY = 3;
   const results: SpotifyTrack[] = [];
 
-  for (let i = 0; i < entries.length; i += CONCURRENCY) {
-    const batch = entries.slice(i, i + CONCURRENCY);
+  for (let i = 0; i < metas.length; i += CONCURRENCY) {
+    assertWithinDeadline(deadline);
+    const batch = metas.slice(i, i + CONCURRENCY);
     const batchResults = await Promise.all(
-      batch.map(async (entry) => {
-        const meta: SpotifyTrackMeta = {
-          title: entry.name,
-          artist: entry.artist,
-          album: entry.album_name,
-          duration: entry.duration,
-          spotifyId: entry.song_id,
-        };
-
+      batch.map(async (meta) => {
         const filePath = await downloadTrack(meta, tempDir, cookiesPath);
         const filename = `${meta.title} - ${meta.artist}.m4a`;
 
@@ -337,7 +362,7 @@ async function downloadWithSpotdl(
           title: meta.title,
           artist: meta.artist,
           album: meta.album,
-          playlist: playlistName,
+          playlist,
           duration: meta.duration,
           url,
         };
@@ -345,7 +370,35 @@ async function downloadWithSpotdl(
     );
     results.push(...batchResults);
   }
-  return { type, tracks: results };
+  return results;
+}
+
+async function downloadWithSpotdl(
+  input: string,
+  type: 'track' | 'album' | 'playlist',
+  tempDir: string,
+  cookiesPath: string,
+  base: string,
+  deadline: number,
+): Promise<{ type: 'track' | 'album' | 'playlist'; tracks: SpotifyTrack[] }> {
+  // Step 1: Extract track list via Spotify embed (cepat, tanpa download)
+  const playlistId = extractSpotifyId(input);
+  const { tracks: entries, playlistName } = await fetchPlaylistTracksViaEmbed(playlistId);
+  if (!entries.length) {
+    throw new AppError(404, 'SPOTIFY_PLAYLIST_EMPTY', 'Playlist kosong atau tidak bisa diakses');
+  }
+
+  // Step 2: Download via yt-dlp (cap + deadline enforced in downloadAll)
+  const metas: SpotifyTrackMeta[] = entries.map((entry) => ({
+    title: entry.name,
+    artist: entry.artist,
+    album: entry.album_name,
+    duration: entry.duration,
+    spotifyId: entry.song_id,
+  }));
+
+  const tracks = await downloadAll(metas, playlistName, tempDir, cookiesPath, base, deadline);
+  return { type, tracks };
 }
 
 // ─── Main Export ──────────────────────────────────────────────────────────────
@@ -360,6 +413,7 @@ export async function downloadSpotify(
   mkdirSync(tempDir, { recursive: true });
 
   const cookiesPath = process.env['YTDLP_COOKIES_PATH'] ?? './cookies.txt';
+  const deadline = Date.now() + DOWNLOAD_DEADLINE_MS;
 
   try {
     const token = await getSpotifyToken();
@@ -377,47 +431,17 @@ export async function downloadSpotify(
         trackMetas = await fetchAlbumMeta(id, token);
       } else {
         // Playlist tidak bisa diakses via Client Credentials — pakai spotdl
-        return await downloadWithSpotdl(input, type, tempDir, cookiesPath, base);
+        return await downloadWithSpotdl(input, type, tempDir, cookiesPath, base, deadline);
       }
     }
 
-    // ── Download semua track secara parallel (max 3 sekaligus) ──────────
-    const CONCURRENCY = 3;
-    const results: SpotifyTrack[] = [];
-
-    for (let i = 0; i < trackMetas.length; i += CONCURRENCY) {
-      const batch = trackMetas.slice(i, i + CONCURRENCY);
-      const batchResults = await Promise.all(
-        batch.map(async (meta) => {
-          const filePath = await downloadTrack(meta, tempDir, cookiesPath);
-          const filename = `${meta.title} - ${meta.artist}.m4a`;
-
-          const fileId = storeSpotifyFile(filePath, filename);
-          const internalUrl = `${base}/api/downloader/spotify/file/${fileId}`;
-          const url = shortProxyUrl(base, internalUrl, {
-            filename,
-            contentType: 'audio/mp4',
-            ttlSec: 10 * 60,
-          });
-
-          return {
-            title: meta.title,
-            artist: meta.artist,
-            album: meta.album,
-            playlist: null,
-            duration: meta.duration,
-            url,
-          };
-        }),
-      );
-      results.push(...batchResults);
-    }
-
-    return { type, tracks: results };
+    // ── Download semua track (cap + deadline enforced in downloadAll) ───
+    // Keep the files: spotify.store serves them straight from this dir, and
+    // deletes them when their TTL expires.
+    const tracks = await downloadAll(trackMetas, null, tempDir, cookiesPath, base, deadline);
+    return { type, tracks };
   } catch (err: any) {
-    try {
-      for (const f of readdirSync(tempDir)) unlinkSync(join(tempDir, f));
-    } catch { /* ignore */ }
+    cleanTempDir(tempDir);
 
     if (err instanceof AppError) throw err;
     if (err.code === 'ENOENT') {

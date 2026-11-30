@@ -8,7 +8,7 @@
 
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import { loadEnv } from '../../../config/env.js';
-import { put } from './short-store.js';
+import { put, warnShortStoreFailure } from './short-store.js';
 
 export interface ProxyPayload {
   /** Source URL to stream from */
@@ -93,13 +93,17 @@ export function proxyUrl(
     filename: opts?.filename,
     contentType: opts?.contentType,
   });
-  return `${baseUrl}/api/download/proxy?t=${token}`;
+  return `${baseUrl}/api/downloader/proxy?t=${token}`;
 }
 
 /**
  * Helper: create a SHORT proxy URL for the given source URL.
  * Returns a compact `/p/<8-char-id>` path instead of the long token query.
  * TTL defaults to DOWNLOAD_PROXY_TTL_SEC env (default 3600 = 1 hour).
+ *
+ * If the short-link store cannot be written, fall back to the stateless long
+ * URL: a shared link is worth more than a short one, and the download must
+ * not fail because a side table is unavailable.
  */
 export async function shortProxyUrl(
   baseUrl: string,
@@ -114,6 +118,13 @@ export async function shortProxyUrl(
     filename: opts?.filename,
     contentType: opts?.contentType,
   });
-  const id = await put(token, ttlSec * 1000);
-  return `${baseUrl}/p/${id}`;
+
+  try {
+    const id = await put(token, ttlSec * 1000);
+    return `${baseUrl}/p/${id}`;
+  } catch (err) {
+    // warnShortStoreFailure logs via the logger injected at startup.
+    warnShortStoreFailure(err);
+    return proxyUrl(baseUrl, sourceUrl, { ...opts, ttlSec });
+  }
 }

@@ -20,18 +20,37 @@ interface Entry {
   expiresAt: number; // Date.now() millis
 }
 
+/** Minimal logger surface, so callers don't need Fastify's full type here. */
+export interface ShortStoreLogger {
+  warn(obj: unknown, msg: string): void;
+}
+
 let db: SupabaseClient<any, any, any> | null = null;
+let log: ShortStoreLogger | null = null;
 const memory = new Map<string, Entry>();
 
-/** Wire the shared Supabase client. Called once at app startup. */
-export function initShortStore(client: SupabaseClient<any, any, any>): void {
+/** Wire the shared Supabase client (and logger) once at app startup. */
+export function initShortStore(
+  client: SupabaseClient<any, any, any>,
+  logger?: ShortStoreLogger,
+): void {
   db = client;
+  log = logger ?? null;
 }
 
 /** Reset to the in-memory store (tests). */
 export function resetShortStore(): void {
   db = null;
+  log = null;
   memory.clear();
+}
+
+/**
+ * Record a persistence failure. Callers degrade to the stateless long URL
+ * rather than failing the download, so this is a warning, not an error.
+ */
+export function warnShortStoreFailure(err: unknown): void {
+  log?.warn({ err }, 'short link store unavailable — falling back to long proxy URL');
 }
 
 function generateId(): string {

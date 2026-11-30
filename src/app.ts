@@ -206,7 +206,7 @@ export async function buildApp(opts: BuildOpts = {}): Promise<FastifyInstance> {
 
   await app.register(supabasePlugin);
   // /p/<id> links must resolve on any instance and outlive a restart.
-  initShortStore(app.supabase);
+  initShortStore(app.supabase, app.log);
   await app.register(swaggerPlugin);
   await app.register(authPlugin);
   await app.register(rateLimitPlugin);

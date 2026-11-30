@@ -15,10 +15,24 @@ const YoutubeQuery = z.object({
 });
 
 const youtubeRoutes: FastifyPluginAsyncZod = async (app) => {
+  // Downloads are the most expensive thing we serve (yt-dlp/ffmpeg plus
+  // up to DOWNLOAD_MAX_BYTES of proxied traffic), so they carry both a
+  // per-minute limiter and the shared daily quota. Limiter first: a
+  // throttled request must not consume quota.
+  const limit = app.rateLimit({
+    prefix: 'youtube',
+    windowSec: 60,
+    max: 5,
+    keyGenerator: (req) => req.apiKey?.id ?? req.ip,
+    message: 'Too many YouTube video requests',
+  });
+  const quota = app.quota({ message: 'Daily YouTube video download quota exceeded' });
+
   // Main endpoint — returns JSON with short proxy URL
   app.get(
     '/',
     {
+      preHandler: [limit, quota],
       schema: {
         tags: ['download'],
         summary: 'Download a YouTube video.',

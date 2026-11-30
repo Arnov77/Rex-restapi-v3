@@ -10,11 +10,12 @@ const imagegenRoutes: FastifyPluginAsyncZod = async (app) => {
     keyGenerator: (req) => req.apiKey?.id ?? req.ip,
     message: 'Too many image generation requests',
   });
+  const quota = app.quota({ message: 'Daily image generation download quota exceeded' });
 
   app.get(
     '/',
     {
-      preHandler: [limit],
+      preHandler: [limit, quota],
       schema: {
         tags: ['ai'],
         summary: 'Generate an image from a text prompt.',

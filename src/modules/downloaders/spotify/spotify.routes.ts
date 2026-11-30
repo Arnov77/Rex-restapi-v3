@@ -14,12 +14,13 @@ const spotifyRoutes: FastifyPluginAsyncZod = async (app) => {
     keyGenerator: (req) => req.apiKey?.id ?? req.ip,
     message: 'Too many Spotify download requests',
   });
+  const quota = app.quota({ message: 'Daily Spotify download quota exceeded' });
 
   // GET /api/downloader/spotify
   app.get(
     '/',
     {
-      preHandler: [limit],
+      preHandler: [limit, quota],
       schema: {
         tags: ['download'],
         summary: 'Download a Spotify track, album, or playlist.',

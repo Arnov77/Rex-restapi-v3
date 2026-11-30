@@ -39,11 +39,12 @@ const deezloadRoutes: FastifyPluginAsyncZod = async (app) => {
     keyGenerator: (req) => req.apiKey?.id ?? req.ip,
     message: 'Too many DeezLoad download requests',
   });
+  const quota = app.quota({ message: 'Daily Deezer download quota exceeded' });
 
   app.get(
     '/',
     {
-      preHandler: [limit],
+      preHandler: [limit, quota],
       schema: {
         tags: ['download'],
         summary: 'Download music from DeezLoad (FLAC).',

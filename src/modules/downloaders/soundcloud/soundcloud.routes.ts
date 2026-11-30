@@ -11,11 +11,12 @@ const soundcloudRoutes: FastifyPluginAsyncZod = async (app) => {
     keyGenerator: (req) => req.apiKey?.id ?? req.ip,
     message: 'Too many SoundCloud download requests',
   });
+  const quota = app.quota({ message: 'Daily SoundCloud download quota exceeded' });
 
   app.get(
     '/',
     {
-      preHandler: [limit],
+      preHandler: [limit, quota],
       schema: {
         tags: ['download'],
         summary: 'Download a SoundCloud track.',

@@ -69,9 +69,10 @@ COPY data ./dist/data
 COPY public ./public
 # Schema kept for ops (run once via Supabase SQL editor on first deploy).
 COPY supabase ./supabase
-
+COPY data ./data
 # Run as the unprivileged `node` user that ships with the official image.
 # Chromium especially appreciates not running as root.
+RUN mkdir -p /app/.ytdlp-temp /app/downloads && chown node:node /app/.ytdlp-temp /app/downloads
 USER node
 
 EXPOSE 3000

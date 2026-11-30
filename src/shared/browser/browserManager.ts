@@ -142,9 +142,10 @@ export async function withPage<T>(
   // loads embedded URLs itself, so the guard has to live at the network layer.
   await page.route('**/*', async (route) => {
     const url = route.request().url();
-    // data:/blob:/ws: carry no http host to resolve and never hit our
-    // concerns — only http(s) is resolved and range-checked here.
-    if (!/^https?:/i.test(url)) {
+    // Non-network schemes (data:, blob:) carry no host to resolve. Nothing
+    // else gets a pass: page.route only sees http(s), so anything unexpected
+    // here is safer blocked than forwarded.
+    if (/^(data|blob):/i.test(url)) {
       await route.continue().catch(() => {});
       return;
     }
@@ -154,6 +155,26 @@ export async function withPage<T>(
     } catch {
       await route.abort('blockedbyclient').catch(() => {});
     }
+  });
+
+  // WebSockets are NOT part of page.route — without this they go straight
+  // out with no host check at all. Check the handshake URL against the same
+  // public-IP rules and close anything blocked instead of connecting.
+  await page.routeWebSocket(/.*/, async (ws) => {
+    let ok = false;
+    try {
+      await assertPublicUrl(ws.url(), { allowedSchemes: ['ws:', 'wss:'] });
+      ok = true;
+    } catch {
+      ok = false;
+    }
+    if (!ok) {
+      await ws.close({ code: 1008, reason: 'blocked' }).catch(() => {});
+      return;
+    }
+    const server = ws.connectToServer();
+    ws.onMessage((m) => server.send(m));
+    server.onMessage((m) => ws.send(m));
   });
 
   // If the viewport doesn't match the slot's default, override it.

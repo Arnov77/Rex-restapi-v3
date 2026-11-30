@@ -12,6 +12,8 @@ function makePage() {
     setViewportSize: vi.fn(async () => {}),
     // withPage installs a request-level SSRF guard on every page.
     route: vi.fn(async () => {}),
+    // WebSockets bypass page.route, so they get their own guard.
+    routeWebSocket: vi.fn(async () => {}),
     close: vi.fn(async () => {}),
   };
 }

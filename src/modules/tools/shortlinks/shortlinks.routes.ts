@@ -3,17 +3,20 @@ import { z } from 'zod';
 import { shortlinksService } from './shortlinks.service.js';
 import { CreateShortlinkBody } from './shortlinks.schemas.js';
 import { loadEnv } from '../../../config/env.js';
+import { publicBaseUrl } from '@shared/utils/publicBaseUrl.js';
 
 /**
  * Build the public short URL for a slug.
  *  - With SHORTLINK_BASE_URL set (e.g. https://short.example.com): use that
  *    origin at the ROOT path → https://short.example.com/<id>
- *  - Otherwise: fall back to the API request host at /s/<id>.
+ *  - Otherwise: fall back to the configured PUBLIC_BASE_URL (or, in local
+ *    setups without one, the request host) at /s/<id>. Never trust the
+ *    request's X-Forwarded-Host here — see publicBaseUrl.
  */
-function buildShortUrl(req: { protocol: string; hostname: string }, id: string): string {
+function buildShortUrl(req: { protocol: string; host: string }, id: string): string {
   const base = loadEnv().SHORTLINK_BASE_URL;
   if (base) return `${base}/${id}`;
-  return `${req.protocol}://${req.hostname}/s/${id}`;
+  return `${publicBaseUrl(req)}/s/${id}`;
 }
 
 const shortlinksRoutes: FastifyPluginAsyncZod = async (app) => {

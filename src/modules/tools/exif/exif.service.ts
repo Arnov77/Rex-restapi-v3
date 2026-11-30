@@ -1,5 +1,5 @@
 import sharp from 'sharp';
-import { assertPublicUrl } from '@shared/utils/ssrfGuard.js';
+import { ssrfSafeFetch } from '@shared/utils/ssrfFetch.js';
 import { Internal } from '@shared/errors.js';
 import type { ExifQuery } from './exif.schemas.js';
 
@@ -216,8 +216,7 @@ export async function extractFromBuffer(input: Buffer, resolveLocation = false):
 }
 
 export async function extractFromUrl(opts: ExifQuery & { image: string }): Promise<ExifResult> {
-  await assertPublicUrl(opts.image);
-  const res = await fetch(opts.image);
+  const res = await ssrfSafeFetch(opts.image);
   if (!res.ok) throw Internal(`Failed to fetch image: ${res.statusText}`);
   const input = Buffer.from(await res.arrayBuffer());
   return extractFromBuffer(input);

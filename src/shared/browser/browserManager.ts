@@ -2,6 +2,7 @@ import type { Browser, BrowserContext, BrowserContextOptions, Page } from 'playw
 import { chromium } from 'playwright-core';
 import { loadEnv } from '../../config/env.js';
 import { Internal } from '../errors.js';
+import { assertPublicUrl } from '../utils/ssrfGuard.js';
 import { PagePool } from './pagePool.js';
 
 /**
@@ -134,6 +135,26 @@ export async function withPage<T>(
   const vp = viewport ?? DEFAULT_VIEWPORT;
 
   const page = await slot.context.newPage();
+
+  // Every request the page makes (initial navigation, redirects, <img src>,
+  // subresources) is checked against the same private-IP rules. Call sites
+  // already assertPublicUrl on their input, but Chromium follows 30x and
+  // loads embedded URLs itself, so the guard has to live at the network layer.
+  await page.route('**/*', async (route) => {
+    const url = route.request().url();
+    // data:/blob:/ws: carry no http host to resolve and never hit our
+    // concerns — only http(s) is resolved and range-checked here.
+    if (!/^https?:/i.test(url)) {
+      await route.continue().catch(() => {});
+      return;
+    }
+    try {
+      await assertPublicUrl(url);
+      await route.continue();
+    } catch {
+      await route.abort('blockedbyclient').catch(() => {});
+    }
+  });
 
   // If the viewport doesn't match the slot's default, override it.
   // This is a lightweight IPC call (~1 ms) — acceptable per-request.

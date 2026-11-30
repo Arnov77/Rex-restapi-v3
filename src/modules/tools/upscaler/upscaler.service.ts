@@ -1,6 +1,6 @@
 import { Client } from '@gradio/client';
 import { AppError } from '@shared/errors.js';
-import { assertPublicUrl } from '@shared/utils/ssrfGuard.js';
+import { ssrfSafeFetch } from '@shared/utils/ssrfFetch.js';
 import { loadEnv } from '../../../config/env.js';
 
 const HF_SPACE = 'Phips/Upscaler';
@@ -95,8 +95,7 @@ async function upscaleBuffer(imageBuffer: Buffer): Promise<UpscalerResult> {
 }
 
 export async function upscaleFromUrl(imageUrl: string): Promise<UpscalerResult> {
-  await assertPublicUrl(imageUrl);
-  const res = await fetch(imageUrl);
+  const res = await ssrfSafeFetch(imageUrl);
   if (!res.ok) throw new AppError(400, 'UPSCALER_FETCH_FAILED', `Failed to fetch image: ${res.status}`);
   const buffer = Buffer.from(await res.arrayBuffer());
   return upscaleBuffer(buffer);

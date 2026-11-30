@@ -10,6 +10,8 @@ function makePage() {
     _kind: 'page',
     // Pooled withPage sets the viewport per-acquire and closes the page on release.
     setViewportSize: vi.fn(async () => {}),
+    // withPage installs a request-level SSRF guard on every page.
+    route: vi.fn(async () => {}),
     close: vi.fn(async () => {}),
   };
 }

@@ -8,7 +8,7 @@ import sharp from 'sharp';
 import { withPage } from '@shared/browser/browserManager.js';
 import { Internal, AppError } from '@shared/errors.js';
 import { LruCache } from '@shared/utils/lruCache.js';
-import { assertPublicUrl } from '@shared/utils/ssrfGuard.js';
+import { ssrfSafeFetch } from '@shared/utils/ssrfFetch.js';
 import type { SmemeQuery } from './smeme.schemas.js';
 import { renderSmemeHtml } from './smeme.template.js';
 
@@ -157,15 +157,15 @@ export async function generate(
 
   // URL input
   if (!opts.url) throw new AppError(400, 'SMEME_NO_INPUT', 'Provide ?url= or upload a file');
-  await assertPublicUrl(opts.url);
-
   // Detect apakah URL adalah video/GIF
-  const headRes = await fetch(opts.url, { method: 'HEAD', signal }).catch(() => null);
+  // ssrfSafeFetch re-validates every redirect hop; plain fetch after
+  // assertPublicUrl would let a 30x redirect reach internal hosts.
+  const headRes = await ssrfSafeFetch(opts.url, { method: 'HEAD', signal }).catch(() => null);
   const mime = headRes?.headers.get('content-type') ?? '';
   const fmt = detectFormat(mime);
 
   if (fmt === 'gif' || fmt === 'mp4') {
-    const res = await fetch(opts.url, { signal });
+    const res = await ssrfSafeFetch(opts.url, { signal });
     if (!res.ok) throw new AppError(400, 'SMEME_FETCH_FAILED', `Failed to fetch media: ${res.status}`);
     const buf = Buffer.from(await res.arrayBuffer());
     return renderVideoSmeme(opts, buf, mime, signal);

@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { spawn } from 'node:child_process';
 import { Internal } from '@shared/errors.js';
-import { assertPublicUrl } from '@shared/utils/ssrfGuard.js';
+import { ssrfSafeFetch } from '@shared/utils/ssrfFetch.js';
 import type { VcQuery } from './vc.schemas.js';
 
 export interface VcResult {
@@ -48,10 +48,9 @@ export function getTempDir(): string {
 }
 
 export async function generate(opts: VcQuery, { signal }: VcGenerateOptions = {}): Promise<VcResult> {
-  await assertPublicUrl(opts.audio);
-
-  // Download audio ke buffer
-  const res = await fetch(opts.audio, { signal });
+  // Download audio ke buffer. ssrfSafeFetch re-validates every redirect hop;
+  // a plain fetch after assertPublicUrl would let a 30x reach internal hosts.
+  const res = await ssrfSafeFetch(opts.audio, { signal });
   if (!res.ok) throw Internal(`Failed to fetch audio: ${res.statusText}`);
 
   const arrayBuffer = await res.arrayBuffer();

@@ -1,6 +1,6 @@
 import { Client } from '@gradio/client';
 import { AppError } from '@shared/errors.js';
-import { assertPublicUrl } from '@shared/utils/ssrfGuard.js';
+import { ssrfSafeFetch } from '@shared/utils/ssrfFetch.js';
 import { loadEnv } from '../../../config/env.js';
 import { TOFIGURE_STYLE, TOFIGURE_PROMPT } from './tofigure.schemas.js';
 
@@ -115,9 +115,7 @@ async function tofigureFromBase64(imgsJson: string, seed?: number): Promise<Tofi
  * Handler jika input berupa URL gambar
  */
 export async function tofigureFromUrl(imageUrl: string, seed?: number): Promise<TofigureResult> {
-  await assertPublicUrl(imageUrl);
-  
-  const imgRes = await fetch(imageUrl);
+  const imgRes = await ssrfSafeFetch(imageUrl);
   if (!imgRes.ok) throw new AppError(400, 'TOFIGURE_FETCH_FAILED', `Failed to fetch image: ${imgRes.status}`, null, 'Could not access that image URL. Make sure it is valid and publicly accessible.');
   
   const imgBuf = Buffer.from(await imgRes.arrayBuffer());

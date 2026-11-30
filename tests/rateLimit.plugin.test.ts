@@ -110,7 +110,9 @@ describe('rateLimit plugin — basic flow', () => {
     const res = await app.inject({ method: 'GET', url: '/ping' });
     expect(res.statusCode).toBe(429);
     const body = res.json();
-    expect(body.error?.message ?? body.message).toBe('Slow down, friend');
+    // The configured `message` is developer-facing (logged); the error
+    // handler only ships the sanitized, status-based text to clients.
+    expect(body.error?.message ?? body.message).toBe('Too many requests. Please try again shortly.');
     // Remaining clamps to 0 (count > max).
     expect(res.headers['ratelimit-remaining']).toBe('0');
   });

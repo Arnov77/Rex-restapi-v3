@@ -101,11 +101,11 @@ export function proxyUrl(
  * Returns a compact `/p/<8-char-id>` path instead of the long token query.
  * TTL defaults to DOWNLOAD_PROXY_TTL_SEC env (default 3600 = 1 hour).
  */
-export function shortProxyUrl(
+export async function shortProxyUrl(
   baseUrl: string,
   sourceUrl: string,
   opts?: { filename?: string; contentType?: string; ttlSec?: number },
-): string {
+): Promise<string> {
   const env = loadEnv();
   const ttlSec = opts?.ttlSec ?? env.DOWNLOAD_PROXY_TTL_SEC;
   const token = createProxyToken({
@@ -114,6 +114,6 @@ export function shortProxyUrl(
     filename: opts?.filename,
     contentType: opts?.contentType,
   });
-  const id = put(token, ttlSec * 1000);
+  const id = await put(token, ttlSec * 1000);
   return `${baseUrl}/p/${id}`;
 }

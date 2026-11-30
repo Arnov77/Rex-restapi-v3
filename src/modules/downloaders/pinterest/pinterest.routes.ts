@@ -29,17 +29,17 @@ const pinterestRoutes: FastifyPluginAsyncZod = async (app) => {
       const result = await downloadPinterest(req.query.url);
       const base = publicBaseUrl(req);
 
-      const media = result.media.map((m) => {
+      const media = (await Promise.all(result.media.map(async (m) => {
         const ext = m.type === 'video' ? 'mp4' : 'jpg';
         const ct = m.type === 'video' ? 'video/mp4' : 'image/jpeg';
         return {
           ...m,
-          url: shortProxyUrl(base, m.url, {
+          url: await shortProxyUrl(base, m.url, {
             filename: `pinterest-${result.id}.${ext}`,
             contentType: ct,
           }),
         };
-      });
+      })));
 
       return { ok: true as const, data: { ...result, media } };
     },

@@ -29,7 +29,7 @@ const soundcloudRoutes: FastifyPluginAsyncZod = async (app) => {
       const result = await downloadSoundcloud(req.query.url);
       const base = publicBaseUrl(req);
 
-      const url = shortProxyUrl(base, result.audioUrl, {
+      const url = await shortProxyUrl(base, result.audioUrl, {
         filename: `${result.title}.mp3`,
         contentType: 'audio/mpeg',
       });

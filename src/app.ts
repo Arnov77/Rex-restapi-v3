@@ -116,6 +116,7 @@ import tiktokStalkRoutes from './modules/stalk/tiktok/tiktokStalk.routes.js';
 import meRoutes from './modules/me/me.routes.js';
 import auditLogRoutes from './modules/auditLog/auditLog.routes.js';
 import adminUsersRoutes from './modules/adminUsers/adminUsers.routes.js';
+import { initShortStore, sweep as sweepShortLinks } from './modules/downloaders/_proxy/short-store.js';
 import { getBrowser, shutdown as shutdownBrowser } from './shared/browser/browserManager.js';
 
 export interface BuildOpts {
@@ -204,6 +205,8 @@ export async function buildApp(opts: BuildOpts = {}): Promise<FastifyInstance> {
   });
 
   await app.register(supabasePlugin);
+  // /p/<id> links must resolve on any instance and outlive a restart.
+  initShortStore(app.supabase);
   await app.register(swaggerPlugin);
   await app.register(authPlugin);
   await app.register(rateLimitPlugin);
@@ -366,7 +369,15 @@ export async function buildApp(opts: BuildOpts = {}): Promise<FastifyInstance> {
 
   void getBrowser().catch((err) => app.log.warn({ err }, 'browser pre-warm failed'));
 
+  // Expired /p/<id> rows would otherwise accumulate forever now that they
+  // live in the database rather than process memory.
+  const shortSweep = setInterval(() => {
+    void sweepShortLinks().catch((err) => app.log.warn({ err }, 'short link sweep failed'));
+  }, 5 * 60 * 1000);
+  shortSweep.unref();
+
   app.addHook('onClose', async () => {
+    clearInterval(shortSweep);
     await shutdownBrowser();
     await closeAllProxyDispatchers();
   });

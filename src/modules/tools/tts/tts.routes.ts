@@ -87,7 +87,7 @@ const ttsRoutes: FastifyPluginAsyncZod = async (app) => {
       const currentPath = new URL(req.url, base).pathname.replace(/\/$/, '');
       const internalUrl = `${base}${currentPath}/file/${id}`;
       
-      const proxyUrl = shortProxyUrl(base, internalUrl, {
+      const proxyUrl = await shortProxyUrl(base, internalUrl, {
         filename: 'tts.mp3',
         contentType: 'audio/mpeg',
       });

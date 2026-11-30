@@ -88,7 +88,7 @@ const deezloadRoutes: FastifyPluginAsyncZod = async (app) => {
       const cacheHit = cache.hits > hitsBefore;
       const fileId = basename(entry.filePath);
       const internalUrl = `${base}/api/downloader/deezload/file/${encodeURIComponent(fileId)}`;
-      const url = shortProxyUrl(base, internalUrl, {
+      const url = await shortProxyUrl(base, internalUrl, {
         filename: entry.fileName,
         contentType: 'audio/flac',
       });

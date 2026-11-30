@@ -176,6 +176,18 @@ create table if not exists rexapi.rate_limits (
 create index if not exists rate_limits_window_idx
   on rexapi.rate_limits (window_start);
 
+-- ── Short proxy links (/p/<id> → signed token) ──────────────────────────────
+-- Persisted so shared download links survive a restart and resolve on any
+-- instance (they used to live in a per-process Map).
+create table if not exists rexapi.short_proxy_links (
+  id         text primary key,
+  token      text not null,
+  expires_at timestamptz not null,
+  created_at timestamptz not null default now()
+);
+create index if not exists short_proxy_links_expires_idx
+  on rexapi.short_proxy_links (expires_at);
+
 -- Atomic check + increment. Returns (allowed, count, reset_at).
 --   * Window is fixed-size: floor(epoch / p_window_s) * p_window_s.
 --   * UPDATE is conditional on count < p_max — concurrent calls cannot both
@@ -233,6 +245,7 @@ end
 $$;
 
 alter table rexapi.rate_limits enable row level security;
+alter table rexapi.short_proxy_links enable row level security;
 
 -- ── Grants for service role (RLS-bypassing app role) ─────────────────────────
 grant all on all tables    in schema rexapi to service_role;

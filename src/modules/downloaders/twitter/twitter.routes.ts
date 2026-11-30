@@ -34,17 +34,17 @@ const twitterRoutes: FastifyPluginAsyncZod = async (app) => {
 
       // Replace raw media URLs with signed proxy URLs
       const base = publicBaseUrl(req);
-      const media = result.media.map((m, i) => {
+      const media = (await Promise.all(result.media.map(async (m, i) => {
         const ext = m.type === 'video' ? 'mp4' : m.type === 'gif' ? 'mp4' : 'jpg';
         const ct = m.type === 'video' || m.type === 'gif' ? 'video/mp4' : 'image/jpeg';
         return {
           ...m,
-          url: shortProxyUrl(base, m.url, {
+          url: await shortProxyUrl(base, m.url, {
             filename: `twitter_${i + 1}.${ext}`,
             contentType: ct,
           }),
         };
-      });
+      })));
 
       return { ok: true as const, data: { ...result, media } };
     },

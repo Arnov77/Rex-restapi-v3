@@ -352,7 +352,7 @@ async function downloadAll(
 
         const fileId = storeSpotifyFile(filePath, filename);
         const internalUrl = `${base}/api/downloader/spotify/file/${fileId}`;
-        const url = shortProxyUrl(base, internalUrl, {
+        const url = await shortProxyUrl(base, internalUrl, {
           filename,
           contentType: 'audio/mp4',
           ttlSec: 10 * 60,

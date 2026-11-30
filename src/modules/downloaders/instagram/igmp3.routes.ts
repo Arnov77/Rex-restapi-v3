@@ -153,7 +153,7 @@ const igmp3Routes: FastifyPluginAsyncZod = async (app) => {
       const title = filename.replace(/\.\w+$/, '');
 
       const base = publicBaseUrl(req);
-      const proxyedUrl = shortProxyUrl(base, mediaUrl, {
+      const proxyedUrl = await shortProxyUrl(base, mediaUrl, {
         filename,
         contentType: 'audio/mpeg',
       });

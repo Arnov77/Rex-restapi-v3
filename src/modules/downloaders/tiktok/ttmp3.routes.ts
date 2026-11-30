@@ -178,7 +178,7 @@ const ttmp3Routes: FastifyPluginAsyncZod = async (app) => {
       const base = publicBaseUrl(req);
       const fileId = basename(filePath);
       const internalUrl = `${base}/api/downloader/ttmp3/file/${fileId}`;
-      const proxyedUrl = shortProxyUrl(base, internalUrl, {
+      const proxyedUrl = await shortProxyUrl(base, internalUrl, {
         filename: `${cleanTitle}.mp3`,
         contentType: 'audio/mpeg',
       });

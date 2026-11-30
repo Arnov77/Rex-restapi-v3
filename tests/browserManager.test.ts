@@ -25,6 +25,8 @@ function makeContext() {
     // Pool clears cookies on release instead of closing the context (reuse).
     clearCookies: vi.fn(async () => {}),
     close: vi.fn(async () => {}),
+    // withPage opens a CDP session to catch redirect hops page.route misses.
+    newCDPSession: vi.fn(async () => ({ send: vi.fn(async () => {}), on: vi.fn() })),
   };
   return ctx;
 }

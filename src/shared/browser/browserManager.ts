@@ -2,7 +2,8 @@ import type { Browser, BrowserContext, BrowserContextOptions, Page } from 'playw
 import { chromium } from 'playwright-core';
 import { loadEnv } from '../../config/env.js';
 import { Internal } from '../errors.js';
-import { assertPublicUrl } from '../utils/ssrfGuard.js';
+import { assertPublicUrl, isPrivateIP } from '../utils/ssrfGuard.js';
+import net from 'node:net';
 import { PagePool } from './pagePool.js';
 
 /**
@@ -155,6 +156,38 @@ export async function withPage<T>(
     } catch {
       await route.abort('blockedbyclient').catch(() => {});
     }
+  });
+
+  // page.route does NOT see redirect hops: a 30x to another host is followed
+  // by Chromium without telling Playwright (verified against real Chromium —
+  // a 302 to 169.254.169.254 reaches the network and never hits page.route).
+  // Pause every request at the CDP layer instead and fail private targets.
+  const cdp = await slot.context.newCDPSession(page);
+  cdp.on('Fetch.requestPaused', async (event) => {
+    const url = event.request.url;
+    let blocked = false;
+    if (/^https?:/i.test(url)) {
+      try {
+        const host = new URL(url).hostname.replace(/^\[|\]$/g, '').toLowerCase();
+        // Literal private IPs are decided here without DNS. Hostnames keep
+        // going through assertPublicUrl in the page.route handler above.
+        blocked = net.isIP(host) !== 0 && isPrivateIP(host);
+      } catch {
+        blocked = false;
+      }
+    }
+    try {
+      if (blocked) {
+        await cdp.send('Fetch.failRequest', { requestId: event.requestId, errorReason: 'BlockedByClient' });
+      } else {
+        await cdp.send('Fetch.continueRequest', { requestId: event.requestId });
+      }
+    } catch {
+      /* page closed / request already resolved */
+    }
+  });
+  await cdp.send('Fetch.enable', {
+    patterns: [{ urlPattern: '*', requestStage: 'Request' }],
   });
 
   // WebSockets are NOT part of page.route — without this they go straight

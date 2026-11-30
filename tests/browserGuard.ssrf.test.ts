@@ -30,6 +30,8 @@ function makeBrowser() {
       newPage: vi.fn(async () => makePage()),
       clearCookies: vi.fn(async () => {}),
       close: vi.fn(async () => {}),
+      // The CDP guard installed by withPage needs a session object.
+      newCDPSession: vi.fn(async () => ({ send: vi.fn(async () => {}), on: vi.fn() })),
     })),
     close: vi.fn(async () => {}),
     on: vi.fn(),

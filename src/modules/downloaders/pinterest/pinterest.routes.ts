@@ -2,6 +2,7 @@ import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { PinterestQuery, PinterestResponse } from './pinterest.schemas.js';
 import { downloadPinterest } from './pinterest.service.js';
 import { shortProxyUrl } from '@modules/downloaders/_proxy/proxy.token.js';
+import { publicBaseUrl } from '@shared/utils/publicBaseUrl.js';
 
 const pinterestRoutes: FastifyPluginAsyncZod = async (app) => {
   const limit = app.rateLimit({
@@ -26,19 +27,19 @@ const pinterestRoutes: FastifyPluginAsyncZod = async (app) => {
     },
     async (req) => {
       const result = await downloadPinterest(req.query.url);
-      const base = `${req.protocol}://${req.host}`;
+      const base = publicBaseUrl(req);
 
-      const media = result.media.map((m) => {
+      const media = (await Promise.all(result.media.map(async (m) => {
         const ext = m.type === 'video' ? 'mp4' : 'jpg';
         const ct = m.type === 'video' ? 'video/mp4' : 'image/jpeg';
         return {
           ...m,
-          url: shortProxyUrl(base, m.url, {
+          url: await shortProxyUrl(base, m.url, {
             filename: `pinterest-${result.id}.${ext}`,
             contentType: ct,
           }),
         };
-      });
+      })));
 
       return { ok: true as const, data: { ...result, media } };
     },

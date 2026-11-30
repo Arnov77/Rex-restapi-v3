@@ -151,12 +151,25 @@ export class PagePool {
   }
 
   /** Release a slot back to the pool. Clears state for the next user. */
-  async release(slot: PoolSlot): Promise<void> {
+  async release(slot: PoolSlot, origins: Iterable<string> = []): Promise<void> {
     this._releaseCount++;
-    // Clear cookies + storage so the next request starts clean.
+    // Clear cookies + storage so the next request starts clean. clearCookies()
+    // alone leaves localStorage, IndexedDB and Cache Storage behind, so the
+    // next user on this context would still be logged in on a visited site.
     try {
       await slot.context.clearCookies();
-      // clearPermissions() is not available on all contexts; skip if missing.
+      const list = [...new Set(origins)];
+      // A page that never visited an http(s) origin (setContent, or nothing
+      // at all) has no storage to leak. Otherwise wipe every origin it
+      // touched: clearCookies() alone leaves localStorage, IndexedDB and
+      // Cache Storage behind, so the next user would still be logged in.
+      if (list.length > 0) {
+        const pages = await slot.context.pages();
+        const cdp = await slot.context.newCDPSession(pages[0]!);
+        for (const origin of list) {
+          await cdp.send('Storage.clearDataForOrigin', { origin, storageTypes: 'all' });
+        }
+      }
     } catch {
       // If clearing fails, recycle the whole context — cheaper than debugging
       // a half-poisoned state.

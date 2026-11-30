@@ -5,6 +5,7 @@ import { basename } from 'node:path';
 import { stickerService } from './sticker.service.js';
 import { StickerSingleQuery, StickerPackQuery } from './sticker.schemas.js';
 import { shortProxyUrl } from '@modules/downloaders/_proxy/proxy.token.js';
+import { publicBaseUrl } from '@shared/utils/publicBaseUrl.js';
 
 async function resolveAuthor(req: FastifyRequest): Promise<string> {
   const domain = process.env.APP_DOMAIN ?? 'rex-api.xyz';
@@ -88,7 +89,7 @@ const stickerRoutes: FastifyPluginAsyncZod = async (app) => {
       const author = await resolveAuthor(req as any);
       const result = await stickerService.generatePack(req.query, author, { signal: ac.signal });
 
-      const base        = `${req.protocol}://${req.host}`;
+      const base        = publicBaseUrl(req);
       const fileId      = basename(result.filePath);
       const internalUrl = `${base}/api/maker/sticker/pack/file/${fileId}`;
 

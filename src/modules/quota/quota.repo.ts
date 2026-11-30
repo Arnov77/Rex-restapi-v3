@@ -27,6 +27,12 @@ interface RpcRow {
   limit_value: number;
 }
 
+/** Seconds until the next UTC midnight — used for the X-Daily-Reset header. */
+export function secondsUntilUtcMidnight(now: Date = new Date()): number {
+  const next = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + 1));
+  return Math.max(0, Math.ceil((next.getTime() - now.getTime()) / 1000));
+}
+
 /** YYYY-MM-DD in UTC. The reset boundary lives here so it's easy to reason about. */
 export function todayUtc(now: Date = new Date()): string {
   return now.toISOString().slice(0, 10);

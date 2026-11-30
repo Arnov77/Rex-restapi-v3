@@ -1,18 +1,11 @@
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
-import { z } from 'zod';
 import { statSync, createReadStream } from 'node:fs';
 import { basename } from 'node:path';
 import { downloadYoutube } from './youtube.service.js';
+import { YoutubeQuery } from './youtube.schemas.js';
 import { getTempDir } from './ytdlp.js';
 import { shortProxyUrl } from '@modules/downloaders/_proxy/proxy.token.js';
-
-const YoutubeQuery = z.object({
-  url: z.string().url().refine(
-    (u) => /youtube\.com|youtu\.be|youtube-nocookie\.com/i.test(u),
-    { message: 'Must be a valid YouTube URL' },
-  ),
-  quality: z.enum(['1080', '720', '480', '360']).default('720').optional(),
-});
+import { publicBaseUrl } from '@shared/utils/publicBaseUrl.js';
 
 const youtubeRoutes: FastifyPluginAsyncZod = async (app) => {
   // Downloads are the most expensive thing we serve (yt-dlp/ffmpeg plus
@@ -44,7 +37,7 @@ const youtubeRoutes: FastifyPluginAsyncZod = async (app) => {
       const result = await downloadYoutube(req.query.url, quality);
       const media = result.media[0]!;
 
-      const base = `${req.protocol}://${req.host}`;
+      const base = publicBaseUrl(req);
       const fileId = basename(media.filePath);
       const internalUrl = `${base}/api/downloader/youtube/file/${fileId}`;
       const proxyUrl = shortProxyUrl(base, internalUrl, {

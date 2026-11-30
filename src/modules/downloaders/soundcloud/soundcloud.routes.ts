@@ -2,6 +2,7 @@ import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { SoundcloudQuery, SoundcloudResponse } from './soundcloud.schemas.js';
 import { downloadSoundcloud } from './soundcloud.service.js';
 import { shortProxyUrl } from '@modules/downloaders/_proxy/proxy.token.js';
+import { publicBaseUrl } from '@shared/utils/publicBaseUrl.js';
 
 const soundcloudRoutes: FastifyPluginAsyncZod = async (app) => {
   const limit = app.rateLimit({
@@ -26,9 +27,9 @@ const soundcloudRoutes: FastifyPluginAsyncZod = async (app) => {
     },
     async (req) => {
       const result = await downloadSoundcloud(req.query.url);
-      const base = `${req.protocol}://${req.host}`;
+      const base = publicBaseUrl(req);
 
-      const url = shortProxyUrl(base, result.audioUrl, {
+      const url = await shortProxyUrl(base, result.audioUrl, {
         filename: `${result.title}.mp3`,
         contentType: 'audio/mpeg',
       });

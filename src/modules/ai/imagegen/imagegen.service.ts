@@ -56,9 +56,6 @@ export async function generateImage(prompt: string, negativePrompt?: string): Pr
     negativePrompt: negativePrompt ?? '',
   }));
 
-  console.log('[imagegen] translated prompt:', translatedPrompt);
-  console.log('[imagegen] negative prompt:', finalNegative);
-
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 60_000);
 

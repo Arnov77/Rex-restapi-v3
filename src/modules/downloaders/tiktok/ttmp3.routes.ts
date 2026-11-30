@@ -7,6 +7,7 @@ import { downloadAndNormalizeAudio, getTempDir } from '../youtube/ytdlp.js';
 import { AppError } from '@shared/errors.js';
 import { ssrfSafeFetch } from '@shared/utils/ssrfFetch.js';
 import { loadEnv } from '../../../config/env.js';
+import { publicBaseUrl } from '@shared/utils/publicBaseUrl.js';
 
 /**
  * Exact hostname match for TikTok — defeats the substring bypasses the old
@@ -174,10 +175,10 @@ const ttmp3Routes: FastifyPluginAsyncZod = async (app) => {
       }
 
       const cleanTitle = source.title.replace(/[^a-zA-Z0-9 _-]/g, '').trim().slice(0, 80) || 'tiktok_audio';
-      const base = `${req.protocol}://${req.host}`;
+      const base = publicBaseUrl(req);
       const fileId = basename(filePath);
       const internalUrl = `${base}/api/downloader/ttmp3/file/${fileId}`;
-      const proxyedUrl = shortProxyUrl(base, internalUrl, {
+      const proxyedUrl = await shortProxyUrl(base, internalUrl, {
         filename: `${cleanTitle}.mp3`,
         contentType: 'audio/mpeg',
       });

@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { shortProxyUrl } from '@modules/downloaders/_proxy/proxy.token.js';
 import { AppError } from '@shared/errors.js';
 import { loadEnv } from '../../../config/env.js';
+import { publicBaseUrl } from '@shared/utils/publicBaseUrl.js';
 
 const Igmp3Query = z.object({
   url: z.string().url().refine(
@@ -151,8 +152,8 @@ const igmp3Routes: FastifyPluginAsyncZod = async (app) => {
       const filename = (typeof json.filename === 'string' && json.filename) || 'instagram_audio.mp3';
       const title = filename.replace(/\.\w+$/, '');
 
-      const base = `${req.protocol}://${req.host}`;
-      const proxyedUrl = shortProxyUrl(base, mediaUrl, {
+      const base = publicBaseUrl(req);
+      const proxyedUrl = await shortProxyUrl(base, mediaUrl, {
         filename,
         contentType: 'audio/mpeg',
       });

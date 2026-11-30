@@ -30,7 +30,7 @@ const shortRoutes: FastifyPluginAsyncZod = async (app) => {
     },
     async (req, reply) => {
       // 1. Resolve short ID → token
-      const token = getShortToken(req.params.id);
+      const token = await getShortToken(req.params.id);
       if (!token) {
         return reply.code(404).send({ ok: false, error: { message: 'Link expired or not found' } });
       }

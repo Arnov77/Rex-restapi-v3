@@ -2,6 +2,7 @@ import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { InstagramQuery, InstagramResponse } from './instagram.schemas.js';
 import { downloadInstagram } from './instagram.service.js';
 import { shortProxyUrl } from '@modules/downloaders/_proxy/proxy.token.js';
+import { publicBaseUrl } from '@shared/utils/publicBaseUrl.js';
 
 const instagramRoutes: FastifyPluginAsyncZod = async (app) => {
   // Downloads are the most expensive thing we serve (yt-dlp/ffmpeg plus
@@ -31,18 +32,18 @@ const instagramRoutes: FastifyPluginAsyncZod = async (app) => {
     async (req) => {
       const result = await downloadInstagram(req.query.url);
 
-      const base = `${req.protocol}://${req.host}`;
-      const media = result.media.map((m, i) => {
+      const base = publicBaseUrl(req);
+      const media = (await Promise.all(result.media.map(async (m, i) => {
         const ext = m.type === 'video' ? 'mp4' : 'jpg';
         const ct = m.type === 'video' ? 'video/mp4' : 'image/jpeg';
         return {
           ...m,
-          url: shortProxyUrl(base, m.url, {
+          url: await shortProxyUrl(base, m.url, {
             filename: `instagram_${i + 1}.${ext}`,
             contentType: ct,
           }),
         };
-      });
+      })));
 
       return { ok: true as const, data: { ...result, media } };
     },

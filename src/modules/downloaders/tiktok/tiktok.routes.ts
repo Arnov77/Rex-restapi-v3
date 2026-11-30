@@ -2,6 +2,7 @@ import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { TiktokQuery, TiktokResponse } from './tiktok.schemas.js';
 import { downloadTiktok } from './tiktok.service.js';
 import { shortProxyUrl } from '@modules/downloaders/_proxy/proxy.token.js';
+import { publicBaseUrl } from '@shared/utils/publicBaseUrl.js';
 
 const tiktokRoutes: FastifyPluginAsyncZod = async (app) => {
   // Downloads are the most expensive thing we serve (yt-dlp/ffmpeg plus
@@ -34,10 +35,10 @@ const tiktokRoutes: FastifyPluginAsyncZod = async (app) => {
       // Proxy all media through our domain.
       // tikwm blocks /video/music/ server-side, so audio uses
       // d.music_info.play (CDN direct URL) which IS proxyable.
-      const base = `${req.protocol}://${req.host}`;
-      const media = result.media
+      const base = publicBaseUrl(req);
+      const media = await Promise.all(result.media
         .filter((m) => m.type !== 'audio') // audio is separate endpoint /api/download/ttmp3
-        .map((m) => {
+        .map(async (m) => {
         // Skip proxy ONLY for tikwm /video/music/ paths (they 403)
         if (m.url.includes('tikwm.com/video/music/')) {
           return m; // fallback: direct URL (shouldn't happen with music_info.play fix)
@@ -46,12 +47,12 @@ const tiktokRoutes: FastifyPluginAsyncZod = async (app) => {
         const ct = m.type === 'video' ? 'video/mp4' : 'image/jpeg';
         return {
           ...m,
-          url: shortProxyUrl(base, m.url, {
+          url: await shortProxyUrl(base, m.url, {
             filename: `tiktok.${ext}`,
             contentType: ct,
           }),
         };
-      });
+      }));
 
       return { ok: true as const, data: { ...result, media } };
     },

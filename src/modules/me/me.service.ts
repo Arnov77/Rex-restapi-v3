@@ -10,7 +10,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { usersRepo } from '../auth/users.repo.js';
 import { apiKeysService } from '../apiKeys/apiKeys.service.js';
 import type { ApiKeyRecord } from '../apiKeys/apiKeys.repo.js';
-import { quotaRepo, todayUtc } from '../quota/quota.repo.js';
+import { quotaRepo, secondsUntilUtcMidnight, todayUtc } from '../quota/quota.repo.js';
 import { loadEnv } from '../../config/env.js';
 import { Conflict, Forbidden, NotFound, Unauthorized } from '@shared/errors.js';
 
@@ -21,11 +21,6 @@ export interface UsageView {
   limit: number | null;
   remaining: number | null;
   resetInSeconds: number;
-}
-
-function secondsUntilUtcMidnight(now: Date = new Date()): number {
-  const next = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + 1));
-  return Math.max(0, Math.ceil((next.getTime() - now.getTime()) / 1000));
 }
 
 export function meService(db: SupabaseClient) {

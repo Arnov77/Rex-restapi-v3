@@ -1,6 +1,6 @@
 import fp from 'fastify-plugin';
 import type { FastifyReply, FastifyRequest } from 'fastify';
-import { quotaRepo, todayUtc } from '@modules/quota/quota.repo.js';
+import { quotaRepo, secondsUntilUtcMidnight, todayUtc } from '@modules/quota/quota.repo.js';
 import { loadEnv } from '../config/env.js';
 import { TooManyRequests } from '@shared/errors.js';
 
@@ -64,11 +64,6 @@ function counterFor(req: FastifyRequest, prefix: string): { key: string; limit: 
  * so clients know when their counter resets. Aligned with the bucket_date
  * boundary in quota.repo.ts.
  */
-function secondsUntilUtcMidnight(now: Date = new Date()): number {
-  const next = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + 1));
-  return Math.max(0, Math.ceil((next.getTime() - now.getTime()) / 1000));
-}
-
 export default fp(
   async (app) => {
     const repo = quotaRepo(app.supabase);

@@ -14,6 +14,8 @@ function makePage() {
     route: vi.fn(async () => {}),
     // WebSockets bypass page.route, so they get their own guard.
     routeWebSocket: vi.fn(async () => {}),
+    // withPage listens for requests/navigations to record visited origins.
+    on: vi.fn(),
     close: vi.fn(async () => {}),
   };
 }

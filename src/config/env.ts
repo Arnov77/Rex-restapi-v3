@@ -157,16 +157,33 @@ const schema = z.object({
   SMTP_PASS: z.string().optional(),
   SMTP_FROM: z.string().optional(),
 
-  // Links in outgoing email are built from this, never from the request's
-  // Host header — otherwise a forged Host would point reset links at an
-  // attacker's site (password reset poisoning).
+
+  // Public origin for links we hand back to clients (email reset links,
+  // download URLs, signed proxy tokens). Never derived from the request's
+  // Host header — that would let a forged header point links at an
+  // attacker's site. Required in production (see the superRefine below);
+  // the default is a convenience for local development only.
   PUBLIC_BASE_URL: z.string().url().default('https://rexapi.my.id'),
-    
+
   AUDIO_LOUDNESS_FILTER: z.string().default(''),
 
   OUTBOUND_PROXY_URLS: z.string().optional(),
 
   CAPSOLVER_API_KEY: z.string().optional(),
+}).superRefine((env, ctx) => {
+  // Publishing to production with the fallback origin would silently emit
+  // download links and signed proxy tokens pointing at somebody else's
+  // domain. Fail the start instead of shipping wrong URLs.
+  const raw = process.env.PUBLIC_BASE_URL?.trim();
+  if (env.NODE_ENV === 'production' && !raw) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ['PUBLIC_BASE_URL'],
+      message:
+        'wajib diisi di NODE_ENV=production (mis. https://api.domainkamu.com) — ' +
+        'tanpa ini download link dan proxy token akan menunjuk ke domain default',
+    });
+  }
 });
 
 export type Env = z.infer<typeof schema>;

@@ -64,8 +64,7 @@ const schema = z.object({
   // the per-request UPDATE into at most one write per key per window. Set 0
   // to write on every request (legacy behaviour).
   API_KEY_TOUCH_THROTTLE_SEC: z.coerce.number().int().min(0).default(60),
-  
-    API_KEY_REVEALABLE: z
+  API_KEY_REVEALABLE: z
     .string()
     .default('true')
     .transform((v) => !['false', '0', 'no', 'off'].includes(v.trim().toLowerCase())),
@@ -127,7 +126,6 @@ const schema = z.object({
   YTDLP_PROXY_URL: z.string().optional(),
   GEMINI_API_KEYS: z.string().optional(), // comma-separated, contoh: key1,key2,key3
   GROQ_API_KEYS: z.string().optional(),   // comma-separated, contoh: key1,key2,key3
-  TOKENROUTER_API_KEYS: z.string().optional(),
   BANDELBANGET_API_KEYS: z.string().optional(),
   GEOIP_CITY_DB: z.string().default('./GeoLite2-City.mmdb'),
   GEOIP_ASN_DB: z.string().default('./GeoLite2-ASN.mmdb'),
@@ -169,7 +167,6 @@ const schema = z.object({
 
   OUTBOUND_PROXY_URLS: z.string().optional(),
 
-  CAPSOLVER_API_KEY: z.string().optional(),
 }).superRefine((env, ctx) => {
   // Publishing to production with the fallback origin would silently emit
   // download links and signed proxy tokens pointing at somebody else's

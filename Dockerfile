@@ -47,6 +47,9 @@ COPY src/modules/makers/brat/assets ./dist/modules/makers/brat/assets
 COPY src/modules/makers/smeme/assets ./dist/modules/makers/smeme/assets
 COPY src/modules/makers/achievement/assets ./dist/modules/makers/achievement/assets
 COPY src/modules/makers/miq/assets ./dist/modules/makers/miq/assets
+# FakeFF reads its font + template images from disk and throws Internal when
+# the font is missing, so without this the endpoint fails every request.
+COPY src/modules/makers/fakeff/assets ./dist/modules/makers/fakeff/assets
 # Game question banks: the loaders read /app/data/games/<name>.json.
 COPY data ./data
 COPY public ./public

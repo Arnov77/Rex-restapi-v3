@@ -61,6 +61,9 @@ export class PagePool {
   private readonly acquireTimeoutMs: number;
   private readonly contextOpts: BrowserContextOptions;
   private slots: PoolSlot[] = [];
+  /** Contexts being created right now. Counted against `size` so a cold
+   *  burst can't race the `slots.length < size` check and overshoot the pool. */
+  private creating = 0;
   private queue: Waiter[] = [];
   private browser: Browser | null = null;
   private _acquireCount = 0;
@@ -103,9 +106,17 @@ export class PagePool {
       return idle;
     }
 
-    // No idle slot — can we create a new one?
-    if (this.slots.length < this.size) {
-      const slot = await this.createSlot();
+    // No idle slot — can we create a new one? In-flight creations count
+    // against the cap, otherwise every caller in a cold burst passes this
+    // check before any push lands and the pool overshoots its size.
+    if (this.slots.length + this.creating < this.size) {
+      this.creating++;
+      let slot: PoolSlot;
+      try {
+        slot = await this.createSlot();
+      } finally {
+        this.creating--;
+      }
       slot.busy = true;
       this.slots.push(slot);
       this._acquireCount++;

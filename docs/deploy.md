@@ -120,7 +120,9 @@ Exposed schemas: add `rexapi` to the list next to `public`.
 
 The server connects with the service role and keeps its tables in `rexapi`
 (`src/plugins/supabase.ts`). Without the exposed-schema step, PostgREST
-answers `PGRST106` and every database call fails.
+answers `PGRST106` and every database call fails. Every table is
+RLS-enabled with no policies, so only the service role can read it — the
+`rexapi` schema is exposed, not opened to `anon`/`authenticated`.
 
 ## 4. Bootstrap the master key
 

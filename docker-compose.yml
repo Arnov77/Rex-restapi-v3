@@ -1,13 +1,13 @@
 # Full stack: the API plus the helpers it talks to over this network.
 #
 #   docker compose up -d --build                    # api, bgutil, cobalt
-#   docker compose --profile spotify up -d --build  # ... plus deezload
+#   docker compose --profile deezload up -d --build  # ... plus deezload
 #
 # Required files (all gitignored):
 #   .env                        -> api config; also read by compose
 #   cookies.txt                 -> required by the bind below; `touch cookies.txt`
 #                                  if you have no YouTube cookies yet
-# With the spotify profile:
+# With that profile:
 #   python/deezload/.env        -> TG_API_ID, TG_API_HASH, DEEZLOAD_INTERNAL_SECRET
 #   python/deezload/sesi_scraper.session -> Telegram login, see docs/deploy.md step 5
 services:
@@ -70,7 +70,7 @@ services:
 
   deezload:
     # Opt-in: needs a Telegram session and python/deezload/.env.
-    profiles: ["spotify"]
+    profiles: ["deezload"]
     build: ./python/deezload
     image: rex-deezload
     container_name: deezload

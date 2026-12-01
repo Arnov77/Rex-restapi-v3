@@ -118,7 +118,7 @@ docker compose up -d --build    # api, bgutil, cobalt
 ```
 
 The stack runs on one network with a shared `downloads/` volume. DeezLoad
-(Spotify) is opt-in: `docker compose --profile spotify up -d --build`.
+(Spotify) is opt-in: `docker compose --profile deezload up -d --build`.
 `PUBLIC_BASE_URL` is required when `NODE_ENV=production`; the server refuses
 to start without it.
 Full sequence: [run with Docker](docs/deploy.md#7-run-with-docker-recommended).

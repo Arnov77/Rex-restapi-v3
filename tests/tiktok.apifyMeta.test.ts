@@ -102,4 +102,60 @@ describe('tiktok metadata via Apify', () => {
     expect(apifyCalls).toBe(1);
     expect(second.title).toBe(first.title);
   });
+
+  it('serves the actor download URL when cobalt and tikwm are both blocked', async () => {
+    stubFetch((url) => {
+      if (url.startsWith('https://api.apify.com/')) {
+        return json([
+          {
+            text: 'Blocked catch',
+            authorMeta: { name: 'dave', nickName: 'Dave' },
+            videoMeta: {
+              duration: 9,
+              coverUrl: 'https://cdn.example/dave.jpg',
+              downloadAddr: 'https://v19-webapp.tiktok.com/video.mp4',
+            },
+          },
+        ]);
+      }
+      if (url.startsWith('http://cobalt.test/')) {
+        return json({ status: 'error', error: { code: 'error.api.fetch.fail' } }, 400);
+      }
+      return json({ code: -1, msg: 'tikwm returned 403' });
+    });
+
+    const { downloadTiktok } = await import('../src/modules/downloaders/tiktok/tiktok.service.js');
+    const result = await downloadTiktok('https://www.tiktok.com/@dave/video/444');
+
+    expect(result.media).toEqual([
+      { type: 'video', url: 'https://v19-webapp.tiktok.com/video.mp4', quality: 'hd' },
+    ]);
+    expect(result.title).toBe('Blocked catch');
+    expect(result.author).toEqual({ name: 'Dave', username: 'dave' });
+    expect(result.duration).toBe(9);
+  });
+
+  it('ignores an actor-hosted URL the proxy cannot authenticate', async () => {
+    stubFetch((url) => {
+      if (url.startsWith('https://api.apify.com/')) {
+        return json([
+          {
+            text: 'x',
+            videoMeta: {
+              downloadAddr: 'https://api.apify.com/v2/key-value-stores/kv/records/video.mp4',
+            },
+          },
+        ]);
+      }
+      if (url.startsWith('http://cobalt.test/')) {
+        return json({ status: 'error', error: { code: 'error.api.fetch.fail' } }, 400);
+      }
+      return json({ code: -1, msg: 'tikwm returned 403' });
+    });
+
+    const { downloadTiktok } = await import('../src/modules/downloaders/tiktok/tiktok.service.js');
+    await expect(downloadTiktok('https://www.tiktok.com/@erin/video/555')).rejects.toThrow(
+      'TikTok download failed (cobalt: cobalt 400: error.api.fetch.fail; tikwm: tikwm returned 403)',
+    );
+  });
 });

@@ -478,7 +478,7 @@ Do not pass `player_client=web`; let `~/.config/yt-dlp/config` decide.
 | Cloudflare Workers AI | Image generation |
 | MaxMind GeoLite2 | IP geolocation, offline `.mmdb` |
 | Cobalt | Media downloading, `COBALT_API_URL` |
-| Apify | TikTok stalk, TikTok download metadata (`APIFY_API_TOKEN`) |
+| Apify | TikTok stalk, TikTok download metadata and IP-block fallback (`APIFY_API_TOKEN`) |
 | yt-dlp + bgutil | YouTube downloads and PO Tokens |
 | Playwright/Chromium | Screenshots, image rendering |
 | ffmpeg | Audio and video processing |
@@ -493,7 +493,7 @@ each gate one feature:
 | Variable | Used for |
 |---|---|
 | `YTDLP_COOKIES_PATH`, `YTDLP_PROXY_URL` | YouTube downloads |
-| `APIFY_API_TOKEN` | TikTok stalk, TikTok download metadata (paid per video) |
+| `APIFY_API_TOKEN` | TikTok stalk, TikTok download metadata and media fallback (paid per video) |
 | `GEMINI_API_KEYS` | OCR |
 | `GROQ_API_KEYS` | STT, translate, imagegen |
 | `HF_TOKENS` | Skin filter, to-anime, to-figure |

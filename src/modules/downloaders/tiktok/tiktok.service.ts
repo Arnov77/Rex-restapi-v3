@@ -8,6 +8,8 @@
  * Metadata (title/author/thumbnail/duration) comes from Apify's
  * `clockworks/tiktok-video-scraper`, which only returns data if
  * APIFY_API_TOKEN is set; without it the response carries generic metadata.
+ * The same dataset item also supplies a TikTok CDN URL, used as the media
+ * fallback when cobalt and tikwm are blocked from this server's IP.
  * The lookup runs next to the media fetch and never fails the download.
  */
 
@@ -28,19 +30,27 @@ const APIFY_ACTOR = 'clockworks~tiktok-video-scraper';
 
 type TiktokMeta = Pick<TiktokResult, 'title' | 'author' | 'thumbnail' | 'duration'>;
 
+interface ApifyLookup {
+  meta: Partial<TiktokMeta>;
+  /** TikTok CDN URL, used only when cobalt and tikwm both fail. */
+  mediaUrl: string | null;
+}
+
 // Same video is often retried (a failed proxy download, a user refreshing),
-// and every Apify run costs money, so remember the metadata.
-const metaCache = new LruCache<string, Partial<TiktokMeta>>({ max: 500, ttlMs: 15 * 60 * 1000 });
+// and every Apify run costs money, so remember the lookup.
+const lookupCache = new LruCache<string, ApifyLookup>({ max: 500, ttlMs: 15 * 60 * 1000 });
 
 /**
- * Best-effort metadata from Apify (cobalt returns media only). Returns only
- * the fields the actor actually provided, so `{ ...media, ...meta }` merges.
+ * Best-effort lookup from Apify (cobalt returns media only). Metadata fields
+ * are only present when the actor provided them, so `{ ...base, ...meta }`
+ * merges. `mediaUrl` is the actor's TikTok CDN link — the fallback when both
+ * media providers are blocked from this server's IP.
  */
-async function fetchApifyMeta(url: string, signal?: AbortSignal): Promise<Partial<TiktokMeta>> {
+async function fetchApifyLookup(url: string, signal?: AbortSignal): Promise<ApifyLookup> {
   const token = loadEnv().APIFY_API_TOKEN;
-  if (!token) return {};
+  if (!token) return { meta: {}, mediaUrl: null };
 
-  const cached = metaCache.get(url);
+  const cached = lookupCache.get(url);
   if (cached) return cached;
 
   const controller = new AbortController();
@@ -64,11 +74,11 @@ async function fetchApifyMeta(url: string, signal?: AbortSignal): Promise<Partia
         signal: mergedSignal,
       },
     );
-    if (!res.ok) return {};
+    if (!res.ok) return { meta: {}, mediaUrl: null };
 
     const items = (await res.json()) as any[];
     const item = Array.isArray(items) ? items[0] : null;
-    if (!item) return {};
+    if (!item) return { meta: {}, mediaUrl: null };
 
     const meta: Partial<TiktokMeta> = {};
     const title = (item.text || '').replace(/[\r\n]+/g, ' ').trim();
@@ -80,10 +90,16 @@ async function fetchApifyMeta(url: string, signal?: AbortSignal): Promise<Partia
     if (thumbnail) meta.thumbnail = thumbnail;
     if (typeof item.videoMeta?.duration === 'number') meta.duration = item.videoMeta.duration;
 
-    metaCache.set(url, meta);
-    return meta;
+    // shouldDownloadVideos=false keeps this on TikTok's CDN; an Apify store
+    // URL would need the token, which the proxy does not send.
+    const downloadAddr: string | undefined = item.videoMeta?.downloadAddr;
+    const mediaUrl = downloadAddr && !downloadAddr.includes('api.apify.com') ? downloadAddr : null;
+
+    const lookup: ApifyLookup = { meta, mediaUrl };
+    lookupCache.set(url, lookup);
+    return lookup;
   } catch {
-    return {};
+    return { meta: {}, mediaUrl: null };
   } finally {
     clearTimeout(timeout);
   }
@@ -209,9 +225,9 @@ async function fetchViaTikwm(url: string, signal?: AbortSignal): Promise<TiktokR
  * Download TikTok video/slideshow metadata + direct URLs.
  */
 export async function downloadTiktok(url: string, signal?: AbortSignal): Promise<TiktokResult> {
-  // Start the paid metadata lookup next to the media fetch: the common
-  // failure (tikwm/cobalt blocked) is exactly when Apify still has data.
-  const metaPromise = fetchApifyMeta(url, signal);
+  // Start the paid lookup next to the media fetch: the common failure (both
+  // providers blocked from this IP) is exactly when Apify still has data.
+  const lookupPromise = fetchApifyLookup(url, signal);
   const errors: string[] = [];
 
   let base: TiktokResult | null = null;
@@ -229,7 +245,21 @@ export async function downloadTiktok(url: string, signal?: AbortSignal): Promise
     }
   }
 
-  if (!base) throw new Error(`TikTok download failed (${errors.join('; ')})`);
+  const lookup = await lookupPromise;
 
-  return { ...base, ...(await metaPromise) };
+  if (!base) {
+    if (lookup.mediaUrl) {
+      return {
+        title: 'TikTok Video',
+        author: { name: '', username: '' },
+        thumbnail: null,
+        duration: null,
+        ...lookup.meta,
+        media: [{ type: 'video', url: lookup.mediaUrl, quality: 'hd' }],
+      };
+    }
+    throw new Error(`TikTok download failed (${errors.join('; ')})`);
+  }
+
+  return { ...base, ...lookup.meta };
 }

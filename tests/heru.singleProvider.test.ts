@@ -27,7 +27,7 @@ describe('heru: single provider + WIB time', () => {
     vi.restoreAllMocks();
   });
 
-  it('sends the current WIB time as its own system message', async () => {
+  it('sends the current WIB time on the user turn, leaving one system message', async () => {
     vi.resetModules();
     process.env.HERMES_API_KEYS = 'hermes-key';
     const bodies: any[] = [];
@@ -43,9 +43,32 @@ describe('heru: single provider + WIB time', () => {
     await chatWithHeru(fakeDb(), 'sekarang jam berapa sekarang?', undefined);
 
     const messages = bodies[0]?.messages ?? [];
-    const timeMessage = messages.find((m: any) => m.role === 'system' && m.content.startsWith('Waktu sekarang:'));
-    expect(timeMessage).toBeDefined();
-    expect(timeMessage.content).toMatch(/Waktu sekarang: \w+, \d{2} \w+ \d{4} pukul \d{2}\.\d{2} WIB/);
+    const systemMessages = messages.filter((m: any) => m.role === 'system');
+    expect(systemMessages).toHaveLength(1);
+    const last = messages[messages.length - 1];
+    expect(last.role).toBe('user');
+    expect(last.content).toMatch(/^\[waktu: \w+, \d{2} \w+ \d{4} pukul \d{2}\.\d{2} WIB\]/);
+    expect(last.content.endsWith('sekarang jam berapa sekarang?')).toBe(true);
+  });
+
+  it('passes a custom system prompt through untouched', async () => {
+    vi.resetModules();
+    process.env.HERMES_API_KEYS = 'hermes-key';
+    const bodies: any[] = [];
+    vi.stubGlobal('fetch', async (_url: any, init?: RequestInit) => {
+      bodies.push(JSON.parse(String(init?.body)));
+      return new Response(JSON.stringify({ choices: [{ message: { content: 'ok' } }] }), {
+        status: 200,
+        headers: { 'content-type': 'application/json' },
+      });
+    });
+
+    const custom = 'Lu adalah Bot Kustom. Ikuti aturan ini apa adanya.';
+    const { chatWithHeru } = await import('../src/modules/ai/heru/heru.service.js');
+    await chatWithHeru(fakeDb(), 'halo', undefined, { system_prompt: custom });
+
+    const messages = bodies[0]?.messages ?? [];
+    expect(messages.filter((m: any) => m.role === 'system')).toEqual([{ role: 'system', content: custom }]);
   });
 
   it('does not fall back to another provider when its keys are rate-limited', async () => {

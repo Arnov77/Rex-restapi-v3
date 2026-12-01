@@ -26,11 +26,6 @@ async function callHermes(messages: any[]): Promise<string> {
   });
 }
 
-/** Sent per request, not stored in history: "now" only matters for this turn. */
-function timeContext(date: Date = new Date()): string {
-  return `Waktu sekarang: ${wibNow(date)}. Pakai ini kalau ditanya hari, tanggal, atau jam. Jangan pakai tanggal pelatihan lu.`;
-}
-
 export interface HeruResult {
   reply: string;
   session: string;
@@ -96,10 +91,12 @@ export async function chatWithHeru(
   const systemPrompt = buildSystemPrompt(config);
 
   const messages = [
+    // The time rides on the user turn, not as a second system message: some
+    // providers only accept one, and a full custom system_prompt stays the
+    // single system prompt this way.
     { role: 'system' as const, content: systemPrompt },
-    { role: 'system' as const, content: timeContext() },
     ...history.map((m) => ({ role: m.role, content: m.content })),
-    { role: 'user' as const, content: text },
+    { role: 'user' as const, content: `[waktu: ${wibNow()}]\n\n${text}` },
   ];
 
   const reply = await callHermes(messages);

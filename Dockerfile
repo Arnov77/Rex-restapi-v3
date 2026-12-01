@@ -18,6 +18,7 @@ RUN npm ci --no-audit --no-fund
 # Copy sources and compile.
 COPY tsconfig.json ./
 COPY src ./src
+COPY data ./data
 RUN npm run build
 
 # Drop devDeps so we can copy node_modules straight to runtime later.
@@ -69,7 +70,7 @@ COPY data ./dist/data
 COPY public ./public
 # Schema kept for ops (run once via Supabase SQL editor on first deploy).
 COPY supabase ./supabase
-COPY data ./data
+
 # Run as the unprivileged `node` user that ships with the official image.
 # Chromium especially appreciates not running as root.
 RUN mkdir -p /app/.ytdlp-temp /app/downloads && chown node:node /app/.ytdlp-temp /app/downloads

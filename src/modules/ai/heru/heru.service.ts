@@ -8,7 +8,7 @@ import { withBandelbanget } from '@shared/bandelbangetRotator.js';
 import { AppError } from '@shared/errors.js';
 import { buildSystemPrompt, type SystemPromptConfig } from './heru.presets.js';
 
-const BANDELBANGET_MODEL = '772f2dkv/zai-org/GLM-5.3-Flash;
+const BANDELBANGET_MODEL = '772f2dkv/zai-org/GLM-5.3-Flash';
 const FALLBACK_MODEL = 'qwen/qwen3.6-27b';
 
 const MAX_HISTORY_MESSAGES = 20;

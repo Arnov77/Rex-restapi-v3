@@ -33,10 +33,10 @@ docker compose up -d --build
 curl -s http://127.0.0.1:3000/api/health
 ```
 
-Steps 3 and 4 assume the compose file in this repository. The `deezload`
-service needs `python/deezload/.env` and a Telegram session before its first
-start (step 5). The rest of this document explains each step, the non-Docker
-path, and the optional services.
+Steps 3 and 4 assume the compose file in this repository. DeezLoad is behind the
+`spotify` Compose profile and needs `python/deezload/.env` plus a Telegram
+session before it starts (step 5). The rest of this document explains each
+step, the non-Docker path, and the optional services.
 
 ## 1. Prerequisites
 
@@ -137,7 +137,8 @@ for no benefit.
 ## 5. Optional: Spotify (DeezLoad)
 
 `/api/downloader/spotify` calls a Python FastAPI service that downloads FLAC
-through a Telegram userbot. The service is `python/deezload`.
+through a Telegram userbot. The service is `python/deezload`, and in Compose
+it sits behind the `spotify` profile so the rest of the stack runs without it.
 
 ```bash
 # [operator] the host virtualenv is used to generate the Telegram session,
@@ -177,6 +178,13 @@ uvicorn deezload_service:app --host 127.0.0.1 --port 8001
 `sesi_scraper.session` appears when the login succeeds. Stop the process once
 it exists. That file is a live Telegram login: never commit it, never share
 it (it is gitignored, and `.dockerignore` keeps it out of the image).
+
+Start Compose with the profile when the two files exist:
+
+```bash
+# [operator]
+docker compose --profile spotify up -d --build
+```
 
 ## 6. Optional: YouTube (yt-dlp)
 
@@ -289,28 +297,33 @@ not working; see troubleshooting below.
 
 ## 7. Run with Docker (recommended)
 
-`docker-compose.yml` starts four services on one network: `api`, `bgutil`,
-`cobalt`, and `deezload`. Service names are the hostnames the API uses, which
-is why `COBALT_API_URL` and `DEEZLOAD_INTERNAL_URL` point at `cobalt` and
-`deezload` instead of localhost.
+`docker-compose.yml` starts `api`, `bgutil`, and `cobalt` on one network.
+`deezload` joins them only with the `spotify` profile. Service names are the
+hostnames the API uses, which is why `COBALT_API_URL` and
+`DEEZLOAD_INTERNAL_URL` point at `cobalt` and `deezload` instead of localhost.
 
 Files the compose file expects (all gitignored):
 
 ```text
 .env                                  API config
-cookies.txt                           yt-dlp cookies, optional
-python/deezload/.env                  TG_API_ID, TG_API_HASH, DEEZLOAD_INTERNAL_SECRET
-python/deezload/sesi_scraper.session  Telegram login, created in step 5
+cookies.txt                           required by the bind; touch it if unused
 downloads/                            shared by api and deezload
+python/deezload/.env                  only with the spotify profile
+python/deezload/sesi_scraper.session  only with the spotify profile
 ```
 
 ```bash
 # [operator]
+touch cookies.txt           # empty is fine until you have YouTube cookies
 mkdir -p downloads
 chown 1000:1000 downloads   # api runs as uid 1000 and deletes expired tracks here
 docker compose up -d --build
 docker compose ps
 ```
+
+Compose sets `NODE_ENV=production` for the api service regardless of what
+`.env` says. Running the production image in development mode leaves CORS
+open and the in-process caches off.
 
 The API binds `127.0.0.1:3000` only. Put nginx or Caddy in front of it
 (`[manual]`), and point that proxy at `http://127.0.0.1:3000`.
@@ -353,7 +366,7 @@ curl -s http://127.0.0.1:3000/api/health
 curl -s -o /dev/null -w '%{http_code}\n' "http://127.0.0.1:3000/api/tools/qr?query=hello"
 # expect 200
 
-# [safe] Spotify path, only if step 5 was done
+# [safe] Spotify path, only with the spotify profile and step 5 done
 curl -s "http://127.0.0.1:3000/api/downloader/deezload?query=hindia%20everything%20u%20are" \
   -H "X-API-Key: rex_..."
 ```
@@ -411,9 +424,10 @@ Do not point the container at `127.0.0.1`.
 
 **Symptom**: `docker compose up` refuses to start.
 
-**Cause**: compose reads that file before starting the `deezload` service.
+**Cause**: the `spotify` profile is enabled, and compose reads that file
+before starting the `deezload` service.
 
-**Fix**: create it from the template in step 5.
+**Fix**: create it from the template in step 5, or drop `--profile spotify`.
 
 ### Only storyboard formats (`sb0`, `sb1`, `sb2`), no audio or video
 

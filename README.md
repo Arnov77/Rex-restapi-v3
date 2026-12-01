@@ -112,13 +112,15 @@ documented in `.env.example`.
 ### Production
 
 ```bash
-# requires .env, the database step, and optionally cookies.txt
-docker compose up -d --build
+# requires .env and the database step; see docs/deploy.md
+touch cookies.txt               # empty until you have YouTube cookies
+docker compose up -d --build    # api, bgutil, cobalt
 ```
 
-The stack runs `api`, `bgutil`, `cobalt`, and `deezload` on one network, with
-a shared `downloads/` volume for Spotify downloads. `PUBLIC_BASE_URL` is
-required when `NODE_ENV=production`; the server refuses to start without it.
+The stack runs on one network with a shared `downloads/` volume. DeezLoad
+(Spotify) is opt-in: `docker compose --profile spotify up -d --build`.
+`PUBLIC_BASE_URL` is required when `NODE_ENV=production`; the server refuses
+to start without it.
 Full sequence: [run with Docker](docs/deploy.md#7-run-with-docker-recommended).
 
 Prefer Node with PM2? See

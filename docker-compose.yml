@@ -1,11 +1,15 @@
 # Full stack: the API plus the helpers it talks to over this network.
-# `docker compose up -d --build`
+#
+#   docker compose up -d --build                    # api, bgutil, cobalt
+#   docker compose --profile spotify up -d --build  # ... plus deezload
 #
 # Required files (all gitignored):
 #   .env                        -> api config; also read by compose
-#   cookies.txt                 -> yt-dlp cookies (optional, see mount below)
+#   cookies.txt                 -> required by the bind below; `touch cookies.txt`
+#                                  if you have no YouTube cookies yet
+# With the spotify profile:
 #   python/deezload/.env        -> TG_API_ID, TG_API_HASH, DEEZLOAD_INTERNAL_SECRET
-#   python/deezload/sesi_scraper.session -> Telegram login created once by login.py
+#   python/deezload/sesi_scraper.session -> Telegram login, see docs/deploy.md step 5
 services:
   api:
     build: .
@@ -15,6 +19,9 @@ services:
     init: true
     env_file: .env
     environment:
+      # The image is a production build; .env in this repo defaults to
+      # development, which would leave CORS wide open and caches off.
+      NODE_ENV: production
       # Reach the helpers by service name; the public fallbacks would either
       # be rate-limited (cobalt) or unreachable from inside this container.
       COBALT_API_URL: http://cobalt:9000/
@@ -41,7 +48,6 @@ services:
     depends_on:
       - bgutil
       - cobalt
-      - deezload
 
   bgutil:
     image: brainicism/bgutil-ytdlp-pot-provider:latest
@@ -63,6 +69,8 @@ services:
       - "9000"
 
   deezload:
+    # Opt-in: needs a Telegram session and python/deezload/.env.
+    profiles: ["spotify"]
     build: ./python/deezload
     image: rex-deezload
     container_name: deezload

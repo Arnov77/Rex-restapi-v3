@@ -4,8 +4,12 @@
  * Cobalt's TikTok extraction is blocked from this server's IP
  * (cobalt returns error.api.fetch.fail) and tikwm answers 403 there, so
  * both only added ~1s of latency plus a misleading error before the real
- * source ran. Apify's `clockworks/tiktok-video-scraper` is the only source:
- * one run returns metadata and, with shouldDownloadVideos, a TikTok CDN URL.
+ * source ran. Apify's `clockworks/tiktok-video-scraper` is the only source.
+ *
+ * The actor writes the video to an Apify key-value store, and that URL only
+ * answers with APIFY_API_TOKEN. The proxy cannot send the token, so the file
+ * is downloaded here and streamed from our own response instead of being
+ * handed to the client as a link.
  *
  * Requires APIFY_API_TOKEN. Lookups are cached per URL for 15 minutes,
  * failures included, because every run is paid.
@@ -13,6 +17,7 @@
 
 import { LruCache } from '@shared/utils/lruCache.js';
 import { AppError } from '@shared/errors.js';
+import { assertPublicUrl } from '@shared/utils/ssrfGuard.js';
 import { loadEnv } from '../../../config/env.js';
 
 export interface TiktokResult {
@@ -90,9 +95,10 @@ async function runApifyLookup(url: string, token: string, signal?: AbortSignal):
     if (thumbnail) meta.thumbnail = thumbnail;
     if (typeof item.videoMeta?.duration === 'number') meta.duration = item.videoMeta.duration;
 
-    // An Apify store URL would need the token, which the proxy does not send.
-    const downloadAddr: string | undefined = item.videoMeta?.downloadAddr;
-    const mediaUrl = downloadAddr && !downloadAddr.includes('api.apify.com') ? downloadAddr : null;
+    // The actor stores the download in an Apify key-value store, so the URL
+    // is useless to a client that cannot send our token.
+    const mediaUrl: string | undefined = item.videoMeta?.downloadAddr;
+    if (!mediaUrl || !mediaUrl.startsWith('https://api.apify.com/')) return { meta, mediaUrl: null };
 
     return { meta, mediaUrl };
   } catch {
@@ -100,6 +106,27 @@ async function runApifyLookup(url: string, token: string, signal?: AbortSignal):
   } finally {
     clearTimeout(timeout);
   }
+}
+
+/**
+ * Open the video the actor stored, with our token. Caller-owned fetch: send
+ * the result through `sendUpstream`, which re-checks the URL and streams.
+ */
+export async function openTiktokMedia(url: string, signal?: AbortSignal): Promise<Response> {
+  const mediaUrl = (await fetchApifyLookup(url, signal)).mediaUrl;
+  if (!mediaUrl) {
+    throw new AppError(502, 'TIKTOK_DOWNLOAD_FAILED', 'Could not download this TikTok video. It may be private, deleted, or the scraper is out of credit.');
+  }
+
+  const safe = await assertPublicUrl(mediaUrl);
+  const res = await fetch(safe, {
+    headers: { Authorization: `Bearer ${loadEnv().APIFY_API_TOKEN}` },
+    signal,
+  });
+  if (!res.ok) {
+    throw new AppError(502, 'TIKTOK_DOWNLOAD_FAILED', `Apify storage returned ${res.status} for this video.`);
+  }
+  return res;
 }
 
 /**

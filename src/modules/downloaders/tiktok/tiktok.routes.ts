@@ -1,9 +1,13 @@
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { TiktokQuery, TiktokResponse } from './tiktok.schemas.js';
-import { downloadTiktok } from './tiktok.service.js';
+import { downloadTiktok, openTiktokMedia } from './tiktok.service.js';
 import { shortProxyUrl } from '@modules/downloaders/_proxy/proxy.token.js';
+import { sendUpstream } from '@modules/downloaders/_proxy/streamProxy.js';
 import { publicBaseUrl } from '@shared/utils/publicBaseUrl.js';
 
+// The service hands back URLs its own token can open (an Apify store), so
+// this download route streams the file from our response instead of
+// returning a link. It is fetched without the /p/ proxy in between.
 const tiktokRoutes: FastifyPluginAsyncZod = async (app) => {
   // Downloads are the most expensive thing we serve (yt-dlp/ffmpeg plus
   // up to DOWNLOAD_MAX_BYTES of proxied traffic), so they carry both a
@@ -19,6 +23,28 @@ const tiktokRoutes: FastifyPluginAsyncZod = async (app) => {
   const quota = app.quota({ message: 'Daily TikTok download quota exceeded' });
 
   app.get(
+    '/download',
+    {
+      preHandler: [limit, quota],
+      schema: {
+        hide: true,
+        tags: ['download'],
+        summary: 'Download the TikTok video file itself.',
+        querystring: TiktokQuery,
+      },
+    },
+    async (req, reply) => {
+      const upstream = await openTiktokMedia(req.query.url);
+      return sendUpstream(req, reply, upstream, {
+        url: req.query.url,
+        exp: 0, // streamed now, never stored as a token
+        filename: 'tiktok.mp4',
+        contentType: 'video/mp4',
+      });
+    },
+  );
+
+  app.get(
     '/',
     {
       preHandler: [limit, quota],
@@ -30,7 +56,7 @@ const tiktokRoutes: FastifyPluginAsyncZod = async (app) => {
       },
     },
     async (req) => {
-      const result = await downloadTiktok(req.query.url, req.raw.destroyed ? undefined : undefined);
+      const result = await downloadTiktok(req.query.url);
 
       // Proxy all media through our domain.
       const base = publicBaseUrl(req);

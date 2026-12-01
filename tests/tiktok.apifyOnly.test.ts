@@ -36,7 +36,7 @@ async function loadService(token: string) {
 const ITEM = {
   text: 'Caption\n#tag',
   authorMeta: { name: 'alice', nickName: 'Alice A' },
-  videoMeta: { duration: 17, coverUrl: 'https://cdn.example/cover.jpg', downloadAddr: 'https://v19-webapp.tiktok.com/v.mp4' },
+  videoMeta: { duration: 17, coverUrl: 'https://cdn.example/cover.jpg', downloadAddr: 'https://api.apify.com/v2/key-value-stores/kv/records/v.mp4' },
 };
 
 describe('tiktok downloader (Apify only)', () => {
@@ -61,7 +61,7 @@ describe('tiktok downloader (Apify only)', () => {
       author: { name: 'Alice A', username: 'alice' },
       thumbnail: 'https://cdn.example/cover.jpg',
       duration: 17,
-      media: [{ type: 'video', url: 'https://v19-webapp.tiktok.com/v.mp4', quality: 'hd' }],
+      media: [{ type: 'video', url: 'https://api.apify.com/v2/key-value-stores/kv/records/v.mp4', quality: 'hd' }],
     });
   });
 
@@ -92,9 +92,9 @@ describe('tiktok downloader (Apify only)', () => {
     expect(calls).toHaveLength(0);
   });
 
-  it('refuses an actor-hosted URL the proxy cannot authenticate', async () => {
+  it('refuses a download URL that is not the Apify store', async () => {
     stubFetch(() =>
-      json([{ text: 'x', videoMeta: { downloadAddr: 'https://api.apify.com/v2/key-value-stores/kv/records/v.mp4' } }]),
+      json([{ text: 'x', videoMeta: { downloadAddr: 'https://cdn.example/v.mp4' } }]),
     );
     const { downloadTiktok } = await loadService('tok');
 

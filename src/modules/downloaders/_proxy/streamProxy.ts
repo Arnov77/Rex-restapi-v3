@@ -132,8 +132,6 @@ export async function streamProxyResponse(
   payload: ProxyPayload,
   logLabel: string,
 ): Promise<unknown> {
-  const maxBytes = loadEnv().DOWNLOAD_MAX_BYTES;
-
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
   const onClose = () => controller.abort();
@@ -141,50 +139,7 @@ export async function streamProxyResponse(
 
   try {
     const upstream = await ssrfSafeFetch(payload.url, controller.signal);
-    clearTimeout(timeout);
-
-    // 206 Partial Content is expected when we send a Range header.
-    if (!upstream.ok && upstream.status !== 206) {
-      return reply.code(502).send({
-        ok: false,
-        error: { message: `Upstream returned ${upstream.status}` },
-      });
-    }
-
-    // Early reject using the (advisory) content-length when present.
-    const clHeader =
-      upstream.headers.get('content-length') ||
-      upstream.headers.get('content-range')?.split('/')[1];
-    const contentLength = Number(clHeader || 0);
-    if (contentLength > maxBytes) {
-      return reply.code(413).send({
-        ok: false,
-        error: {
-          message: `File too large (${Math.round(contentLength / 1024 / 1024)}MB, max ${Math.round(
-            maxBytes / 1024 / 1024,
-          )}MB)`,
-        },
-      });
-    }
-
-    const ct =
-      payload.contentType || upstream.headers.get('content-type') || 'application/octet-stream';
-    reply.header('content-type', ct);
-    if (contentLength) reply.header('content-length', String(contentLength));
-    if (payload.filename) {
-      reply.header('content-disposition', `inline; filename="${sanitizeFilename(payload.filename)}"`);
-    }
-    reply.header('cache-control', 'private, max-age=3600');
-
-    if (!upstream.body) {
-      return reply.code(204).send();
-    }
-
-    // Enforce the byte cap on the actual streamed bytes (header is spoofable).
-    const limiter = createByteLimiter(maxBytes);
-    const nodeStream = Readable.fromWeb(upstream.body as any);
-    nodeStream.on('error', (err) => limiter.destroy(err));
-    return reply.send(nodeStream.pipe(limiter));
+    return sendUpstream(req, reply, upstream, payload);
   } catch (err: any) {
     if (err?.name === 'AbortError') {
       return reply
@@ -197,4 +152,60 @@ export async function streamProxyResponse(
     clearTimeout(timeout);
     req.raw.off('close', onClose);
   }
+}
+
+/**
+ * Lighter variant for a fetch the caller already made with its own
+ * credentials (e.g. an Apify key-value store URL). The SSRF check still runs;
+ * the caller streams straight from the upstream response, so no bytes are
+ * buffered in full.
+ */
+export async function sendUpstream(
+  req: FastifyRequest,
+  reply: FastifyReply,
+  upstream: Response,
+  payload: ProxyPayload,
+): Promise<unknown> {
+  const maxBytes = loadEnv().DOWNLOAD_MAX_BYTES;
+  if (!upstream.ok && upstream.status !== 206) {
+    return reply.code(502).send({
+      ok: false,
+      error: { message: `Upstream returned ${upstream.status}` },
+    });
+  }
+
+  // Early reject using the (advisory) content-length when present.
+  const clHeader =
+    upstream.headers.get('content-length') ||
+    upstream.headers.get('content-range')?.split('/')[1];
+  const contentLength = Number(clHeader || 0);
+  if (contentLength > maxBytes) {
+    return reply.code(413).send({
+      ok: false,
+      error: {
+        message: `File too large (${Math.round(contentLength / 1024 / 1024)}MB, max ${Math.round(
+          maxBytes / 1024 / 1024,
+        )}MB)`,
+      },
+    });
+  }
+
+  const ct =
+    payload.contentType || upstream.headers.get('content-type') || 'application/octet-stream';
+  reply.header('content-type', ct);
+  if (contentLength) reply.header('content-length', String(contentLength));
+  if (payload.filename) {
+    reply.header('content-disposition', `inline; filename="${sanitizeFilename(payload.filename)}"`);
+  }
+  reply.header('cache-control', 'private, max-age=3600');
+
+  if (!upstream.body) {
+    return reply.code(204).send();
+  }
+
+  // Enforce the byte cap on the actual streamed bytes (header is spoofable).
+  const limiter = createByteLimiter(maxBytes);
+  const nodeStream = Readable.fromWeb(upstream.body as any);
+  nodeStream.on('error', (err) => limiter.destroy(err));
+  return reply.send(nodeStream.pipe(limiter));
 }

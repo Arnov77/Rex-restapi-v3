@@ -54,7 +54,7 @@ COPY supabase ./supabase
 
 # bgutil PO-token plugin for yt-dlp. Pin <versi> to the SAME release as the
 # bgutil provider image in docker-compose.yml.
-ADD --chown=node:node https://github.com/Brainicism/bgutil-ytdlp-pot-provider/releases/download/<versi>/bgutil-ytdlp-pot-provider.zip /home/node/yt-dlp-plugins/bgutil-ytdlp-pot-provider.zip
+ADD --chown=node:node https://github.com/Brainicism/bgutil-ytdlp-pot-provider/releases/download/latest/bgutil-ytdlp-pot-provider.zip /home/node/yt-dlp-plugins/bgutil-ytdlp-pot-provider.zip
 
 # yt-dlp config: point the plugin at the bgutil container, use node as JS runtime.
 RUN mkdir -p /home/node/.config/yt-dlp \

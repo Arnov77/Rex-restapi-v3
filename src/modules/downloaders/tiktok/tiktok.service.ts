@@ -37,8 +37,12 @@ interface ApifyLookup {
 }
 
 // Same video is often retried (a failed proxy download, a user refreshing),
-// and every Apify run costs money, so remember the lookup.
+// and every Apify run costs money, so remember the lookup. A failed lookup is
+// cached too: the fallback runs exactly when everything else is blocked, and
+// without this every retry paid for another run that also found nothing.
 const lookupCache = new LruCache<string, ApifyLookup>({ max: 500, ttlMs: 15 * 60 * 1000 });
+
+const EMPTY_LOOKUP: ApifyLookup = { meta: {}, mediaUrl: null };
 
 /**
  * Best-effort lookup from Apify (cobalt returns media only). Metadata fields
@@ -48,11 +52,18 @@ const lookupCache = new LruCache<string, ApifyLookup>({ max: 500, ttlMs: 15 * 60
  */
 async function fetchApifyLookup(url: string, signal?: AbortSignal): Promise<ApifyLookup> {
   const token = loadEnv().APIFY_API_TOKEN;
-  if (!token) return { meta: {}, mediaUrl: null };
+  if (!token) return EMPTY_LOOKUP;
 
   const cached = lookupCache.get(url);
   if (cached) return cached;
 
+  // Settled result, success or not — a retry within the TTL must not pay again.
+  const lookup = await runApifyLookup(url, token, signal);
+  lookupCache.set(url, lookup);
+  return lookup;
+}
+
+async function runApifyLookup(url: string, token: string, signal?: AbortSignal): Promise<ApifyLookup> {
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 20_000);
   const mergedSignal = signal ? AbortSignal.any([signal, controller.signal]) : controller.signal;
@@ -74,11 +85,11 @@ async function fetchApifyLookup(url: string, signal?: AbortSignal): Promise<Apif
         signal: mergedSignal,
       },
     );
-    if (!res.ok) return { meta: {}, mediaUrl: null };
+    if (!res.ok) return EMPTY_LOOKUP;
 
     const items = (await res.json()) as any[];
     const item = Array.isArray(items) ? items[0] : null;
-    if (!item) return { meta: {}, mediaUrl: null };
+    if (!item) return EMPTY_LOOKUP;
 
     const meta: Partial<TiktokMeta> = {};
     const title = (item.text || '').replace(/[\r\n]+/g, ' ').trim();
@@ -95,11 +106,9 @@ async function fetchApifyLookup(url: string, signal?: AbortSignal): Promise<Apif
     const downloadAddr: string | undefined = item.videoMeta?.downloadAddr;
     const mediaUrl = downloadAddr && !downloadAddr.includes('api.apify.com') ? downloadAddr : null;
 
-    const lookup: ApifyLookup = { meta, mediaUrl };
-    lookupCache.set(url, lookup);
-    return lookup;
+    return { meta, mediaUrl };
   } catch {
-    return { meta: {}, mediaUrl: null };
+    return EMPTY_LOOKUP;
   } finally {
     clearTimeout(timeout);
   }

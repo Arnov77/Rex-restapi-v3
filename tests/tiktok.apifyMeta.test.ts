@@ -158,4 +158,28 @@ describe('tiktok metadata via Apify', () => {
       'TikTok download failed (cobalt: cobalt 400: error.api.fetch.fail; tikwm: tikwm returned 403)',
     );
   });
+
+  it('caches a failed lookup too, so a retry does not pay for another run', async () => {
+    let apifyCalls = 0;
+    stubFetch((url) => {
+      if (url.startsWith('https://api.apify.com/')) {
+        apifyCalls++;
+        return json({ error: { type: 'actor-run-failed' } }, 500);
+      }
+      if (url.startsWith('http://cobalt.test/')) {
+        return json({ status: 'error', error: { code: 'error.api.fetch.fail' } }, 400);
+      }
+      return json({ code: -1, msg: 'tikwm returned 403' });
+    });
+
+    const { downloadTiktok } = await import('../src/modules/downloaders/tiktok/tiktok.service.js');
+    await expect(downloadTiktok('https://www.tiktok.com/@frank/video/666')).rejects.toThrow(
+      'TikTok download failed',
+    );
+    await expect(downloadTiktok('https://www.tiktok.com/@frank/video/666')).rejects.toThrow(
+      'TikTok download failed',
+    );
+
+    expect(apifyCalls).toBe(1);
+  });
 });

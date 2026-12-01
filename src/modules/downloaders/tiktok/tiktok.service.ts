@@ -36,7 +36,6 @@ interface ApifyLookup {
   mediaUrl: string | null;
 }
 
-// Same video is often retried (a failed proxy download, a user refreshing),
 // and every Apify run costs money, so remember the lookup. A failed lookup is
 // cached too: the fallback runs exactly when everything else is blocked, and
 // without this every retry paid for another run that also found nothing.

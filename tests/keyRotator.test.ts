@@ -9,7 +9,7 @@ import { AppError } from '../src/shared/errors.js';
 process.env.GEMINI_API_KEYS = 'g1,g2,g3';
 process.env.GROQ_API_KEYS = 'q1,q2';
 process.env.SERPAPI_KEYS = 's1,s2';
-process.env.BANDELBANGET_API_KEYS = 'b1,b2';
+process.env.HERMES_API_KEYS = 'b1,b2';
 
 const http = (status: number, message = 'boom') => {
   const err: any = new Error(message);
@@ -94,9 +94,9 @@ describe('createRotator', () => {
 
   it('throws 503 when no key is configured', async () => {
     const { createRotator } = await import('../src/shared/keyRotator.js');
-    delete process.env.BANDELBANGET_API_KEYS;
+    delete process.env.HERMES_API_KEYS;
     const rotate = createRotator({
-      envVar: 'BANDELBANGET_API_KEYS',
+      envVar: 'HERMES_API_KEYS',
       notConfiguredCode: 'TEST_NOT_CONFIGURED',
       isRetryable: () => true,
       exhausted: () => new AppError(429, 'X', 'x'),
@@ -116,7 +116,7 @@ describe('per-provider retry rules are unchanged', () => {
     process.env.GEMINI_API_KEYS = 'g1,g2,g3';
     process.env.GROQ_API_KEYS = 'q1,q2';
     process.env.SERPAPI_KEYS = 's1,s2';
-    process.env.BANDELBANGET_API_KEYS = 'b1,b2';
+    process.env.HERMES_API_KEYS = 'b1,b2';
   });
 
   const attempts = async (run: (n: number) => Promise<never>, call: (fn: any) => Promise<unknown>) => {
@@ -163,14 +163,14 @@ describe('per-provider retry rules are unchanged', () => {
     expect(await attempts(async () => { throw http(400, 'bad request'); }, withSerpApi)).toBe(1);
   });
 
-  it('bandelbanget retries only 429, and keeps its error code for heru fallback', async () => {
-    const { withBandelbanget } = await import('../src/shared/bandelbangetRotator.js');
+  it('hermes retries only 429, and keeps its error code for heru', async () => {
+    const { withHermes } = await import('../src/shared/hermesRotator.js');
 
-    expect(await attempts(async () => { throw http(429); }, withBandelbanget)).toBe(2);
-    expect(await attempts(async () => { throw http(500); }, withBandelbanget)).toBe(1);
+    expect(await attempts(async () => { throw http(429); }, withHermes)).toBe(2);
+    expect(await attempts(async () => { throw http(500); }, withHermes)).toBe(1);
 
-    await expect(withBandelbanget(async () => { throw http(429); })).rejects.toMatchObject({
-      code: 'BANDELBANGET_ALL_KEYS_EXHAUSTED',
+    await expect(withHermes(async () => { throw http(429); })).rejects.toMatchObject({
+      code: 'HERMES_ALL_KEYS_EXHAUSTED',
     });
   });
 });

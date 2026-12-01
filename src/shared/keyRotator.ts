@@ -5,7 +5,7 @@ import { getLogger, upstreamErrorSummary } from './logger.js';
 /**
  * Shared round-robin API key rotator.
  *
- * Every provider rotator (gemini, groq, serpapi, bandelbanget) used the same
+ * Every provider rotator (gemini, groq, serpapi, hermes) used the same
  * shape: lazily load a comma-separated key list, hand out the next key in
  * rotation, retry on errors the provider says are retryable, and raise an
  * "all keys exhausted" AppError when none succeeded.

@@ -2,7 +2,9 @@ import OpenAI from 'openai';
 import { AppError } from '@shared/errors.js';
 import { createRotator } from './keyRotator.js';
 
-/** Bandelbanget retries only on rate-limit errors (429). */
+// Hermes uses the OpenAI client shape, but it is its own provider; this module
+// exists so changing it never touches the services backed by other providers.
+/** Hermes retries only on rate-limit errors (429). */
 function isRateLimitError(err: unknown): boolean {
   const msg = String((err as any)?.message ?? '').toLowerCase();
   const status = (err as any)?.status ?? (err as any)?.statusCode ?? 0;
@@ -10,18 +12,18 @@ function isRateLimitError(err: unknown): boolean {
 }
 
 const rotate = createRotator({
-  envVar: 'BANDELBANGET_API_KEYS',
-  notConfiguredCode: 'BANDELBANGET_NOT_CONFIGURED',
+  envVar: 'HERMES_API_KEYS',
+  notConfiguredCode: 'HERMES_NOT_CONFIGURED',
   isRetryable: isRateLimitError,
   exhausted: (count) =>
     new AppError(
       429,
-      'BANDELBANGET_ALL_KEYS_EXHAUSTED',
-      `Semua Bandelbanget API key kena rate limit (${count} key)`,
+      'HERMES_ALL_KEYS_EXHAUSTED',
+      `Semua Hermes API key kena rate limit (${count} key)`,
     ),
 });
 
-export async function withBandelbanget<T>(fn: (client: OpenAI) => Promise<T>): Promise<T> {
+export async function withHermes<T>(fn: (client: OpenAI) => Promise<T>): Promise<T> {
   return rotate(
     async (key) =>
       fn(

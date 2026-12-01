@@ -175,7 +175,7 @@ src/
     ├── quota/
     ├── rateLimit/
     ├── ai/
-    │   ├── heru/             # AI chat (Groq)
+    │   ├── heru/             # AI chat (Hermes)
     │   ├── imagegen/         # Image generation (Cloudflare Workers AI)
     │   ├── muslim/           # Islamic-knowledge AI assistant
     │   └── stt/              # Speech-to-text (Groq Whisper)

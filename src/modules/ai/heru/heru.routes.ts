@@ -13,9 +13,9 @@ const heruRoutes: FastifyPluginAsyncZod = async (app) => {
     message: 'Too many requests. Try again in a minute.',
   });
 
-  const handleChat = async (params: HeruInput, ownerKeyId: string | null, log: any) => {
+  const handleChat = async (params: HeruInput, ownerKeyId: string | null) => {
     const { text, session, ...config } = params;
-    const result = await chatWithHeru(app.supabase, text, session, config, ownerKeyId, log);
+    const result = await chatWithHeru(app.supabase, text, session, config, ownerKeyId);
 
     return {
       ok: true as const,
@@ -44,7 +44,7 @@ const heruRoutes: FastifyPluginAsyncZod = async (app) => {
     },
     async (req) => {
       const ownerKeyId = req.apiKey?.id ?? null;
-      return handleChat(req.query, ownerKeyId, req.log);
+      return handleChat(req.query, ownerKeyId);
     },
   );
 
@@ -63,7 +63,7 @@ const heruRoutes: FastifyPluginAsyncZod = async (app) => {
     },
     async (req) => {
       const ownerKeyId = req.apiKey?.id ?? null;
-      return handleChat(req.body, ownerKeyId, req.log);
+      return handleChat(req.body, ownerKeyId);
     },
   );
 };

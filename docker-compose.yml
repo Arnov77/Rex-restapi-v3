@@ -1,0 +1,83 @@
+# Full stack: the API plus the helpers it talks to over this network.
+# `docker compose up -d --build`
+#
+# Required files (all gitignored):
+#   .env                        -> api config; also read by compose
+#   cookies.txt                 -> yt-dlp cookies (optional, see mount below)
+#   python/deezload/.env        -> TG_API_ID, TG_API_HASH, DEEZLOAD_INTERNAL_SECRET
+#   python/deezload/sesi_scraper.session -> Telegram login created once by login.py
+services:
+  api:
+    build: .
+    image: rex-api
+    container_name: rex-api
+    restart: unless-stopped
+    init: true
+    env_file: .env
+    environment:
+      # Reach the helpers by service name; the public fallbacks would either
+      # be rate-limited (cobalt) or unreachable from inside this container.
+      COBALT_API_URL: http://cobalt:9000/
+      DEEZLOAD_INTERNAL_URL: http://deezload:8001/download
+      # Must be the path the shared volume is mounted at below; /file/:id
+      # resolves downloads against this, not against DeezLoad's host path.
+      DEEZLOAD_DOWNLOAD_DIR: /downloads
+    ports:
+      - "127.0.0.1:3000:3000" # Hanya bisa diakses dari host
+    volumes:
+      - type: bind
+        source: ./cookies.txt
+        target: /app/cookies.txt
+        read_only: true
+        bind:
+          # Without this Docker silently creates a *directory* named
+          # cookies.txt when the file is missing, and yt-dlp fails obscurely.
+          create_host_path: false
+      - ./downloads:/downloads
+    mem_limit: 1g
+    shm_size: "256m"
+    # TTL cleanup of downloaded tracks runs in this container as uid 1000,
+    # so ./downloads must be writable by that user: chown 1000:1000 downloads
+    depends_on:
+      - bgutil
+      - cobalt
+      - deezload
+
+  bgutil:
+    image: brainicism/bgutil-ytdlp-pot-provider:latest
+    container_name: bgutil
+    restart: unless-stopped
+    init: true
+    expose:
+      - "4416"
+    mem_limit: 384m
+
+  cobalt:
+    image: ghcr.io/imputnet/cobalt:11
+    container_name: cobalt
+    restart: unless-stopped
+    init: true
+    environment:
+      API_URL: "http://cobalt:9000/"
+    expose:
+      - "9000"
+
+  deezload:
+    build: ./python/deezload
+    image: rex-deezload
+    container_name: deezload
+    restart: unless-stopped
+    init: true
+    # DEEZLOAD_INTERNAL_SECRET here must match the one in the api's .env,
+    # otherwise every call comes back 401.
+    env_file: ./python/deezload/.env
+    environment:
+      DEEZLOAD_DOWNLOAD_DIR: /downloads
+    volumes:
+      - ./downloads:/downloads
+      # The session is the Telegram userbot login; keep it on the host so it
+      # survives rebuilds. Mounted read-write because Telethon updates it.
+      - ./python/deezload/sesi_scraper.session:/app/sesi_scraper.session
+    expose:
+      - "8001"
+    mem_limit: 512m

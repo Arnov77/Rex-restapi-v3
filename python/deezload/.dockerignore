@@ -1,0 +1,9 @@
+# Keep secrets and local state out of the image: the session file is a live
+# Telegram login and .env carries the shared secret.
+venv/
+.venv/
+__pycache__/
+*.pyc
+.env
+*.session
+*.session-journal

@@ -5,11 +5,13 @@
  * cobalt already handles TikTok's endpoint changes, and tikwm started
  * answering 403 from datacenter IPs). tikwm.com stays as the fallback.
  *
- * Metadata: cobalt only returns media, so the title/author are generic. The
- * username is recoverable from cobalt's filename (`tiktok_<user>_<id>.mp4`).
- * TikTok's oEmbed used to supply title/author/thumbnail but no longer does.
+ * Metadata (title/author/thumbnail/duration) comes from Apify's
+ * `clockworks/tiktok-video-scraper`, which only returns data if
+ * APIFY_API_TOKEN is set; without it the response carries generic metadata.
+ * The lookup runs next to the media fetch and never fails the download.
  */
 
+import { LruCache } from '@shared/utils/lruCache.js';
 import { loadEnv } from '../../../config/env.js';
 
 export interface TiktokResult {
@@ -21,6 +23,71 @@ export interface TiktokResult {
 }
 
 const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
+
+const APIFY_ACTOR = 'clockworks~tiktok-video-scraper';
+
+type TiktokMeta = Pick<TiktokResult, 'title' | 'author' | 'thumbnail' | 'duration'>;
+
+// Same video is often retried (a failed proxy download, a user refreshing),
+// and every Apify run costs money, so remember the metadata.
+const metaCache = new LruCache<string, Partial<TiktokMeta>>({ max: 500, ttlMs: 15 * 60 * 1000 });
+
+/**
+ * Best-effort metadata from Apify (cobalt returns media only). Returns only
+ * the fields the actor actually provided, so `{ ...media, ...meta }` merges.
+ */
+async function fetchApifyMeta(url: string, signal?: AbortSignal): Promise<Partial<TiktokMeta>> {
+  const token = loadEnv().APIFY_API_TOKEN;
+  if (!token) return {};
+
+  const cached = metaCache.get(url);
+  if (cached) return cached;
+
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 20_000);
+  const mergedSignal = signal ? AbortSignal.any([signal, controller.signal]) : controller.signal;
+
+  try {
+    const res = await fetch(
+      `https://api.apify.com/v2/acts/${APIFY_ACTOR}/run-sync-get-dataset-items?token=${encodeURIComponent(token)}`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          postURLs: [url],
+          scrapeRelatedVideos: false,
+          shouldDownloadVideos: false,
+          shouldDownloadCovers: false,
+          shouldDownloadSlideshowImages: false,
+          downloadSubtitlesOptions: 'NEVER_DOWNLOAD_SUBTITLES',
+        }),
+        signal: mergedSignal,
+      },
+    );
+    if (!res.ok) return {};
+
+    const items = (await res.json()) as any[];
+    const item = Array.isArray(items) ? items[0] : null;
+    if (!item) return {};
+
+    const meta: Partial<TiktokMeta> = {};
+    const title = (item.text || '').replace(/[\r\n]+/g, ' ').trim();
+    if (title) meta.title = title;
+    if (item.authorMeta?.nickName || item.authorMeta?.name) {
+      meta.author = { name: item.authorMeta.nickName || '', username: item.authorMeta.name || '' };
+    }
+    const thumbnail = item.videoMeta?.coverUrl || item.authorMeta?.avatar;
+    if (thumbnail) meta.thumbnail = thumbnail;
+    if (typeof item.videoMeta?.duration === 'number') meta.duration = item.videoMeta.duration;
+
+    metaCache.set(url, meta);
+    return meta;
+  } catch {
+    return {};
+  } finally {
+    clearTimeout(timeout);
+  }
+}
 
 /** cobalt's filename carries the uploader: `tiktok_<user>_<videoid>.mp4`. */
 function usernameFromFilename(filename: string | undefined): string {
@@ -142,19 +209,27 @@ async function fetchViaTikwm(url: string, signal?: AbortSignal): Promise<TiktokR
  * Download TikTok video/slideshow metadata + direct URLs.
  */
 export async function downloadTiktok(url: string, signal?: AbortSignal): Promise<TiktokResult> {
+  // Start the paid metadata lookup next to the media fetch: the common
+  // failure (tikwm/cobalt blocked) is exactly when Apify still has data.
+  const metaPromise = fetchApifyMeta(url, signal);
   const errors: string[] = [];
 
+  let base: TiktokResult | null = null;
   try {
-    return await fetchViaCobalt(url, signal);
+    base = await fetchViaCobalt(url, signal);
   } catch (err: any) {
     errors.push(`cobalt: ${err.message}`);
   }
 
-  try {
-    return await fetchViaTikwm(url, signal);
-  } catch (err: any) {
-    errors.push(`tikwm: ${err.message}`);
+  if (!base) {
+    try {
+      base = await fetchViaTikwm(url, signal);
+    } catch (err: any) {
+      errors.push(`tikwm: ${err.message}`);
+    }
   }
 
-  throw new Error(`TikTok download failed (${errors.join('; ')})`);
+  if (!base) throw new Error(`TikTok download failed (${errors.join('; ')})`);
+
+  return { ...base, ...(await metaPromise) };
 }

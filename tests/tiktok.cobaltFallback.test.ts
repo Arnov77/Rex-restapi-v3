@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 // pin that order plus the picker (slideshow) mapping.
 
 process.env.COBALT_API_URL = 'http://cobalt.test/';
+process.env.APIFY_API_TOKEN = ''; // metadata lookup must stay off when unset
 
 const VIDEO_URL = 'https://www.tiktok.com/@alice/video/1234567890';
 

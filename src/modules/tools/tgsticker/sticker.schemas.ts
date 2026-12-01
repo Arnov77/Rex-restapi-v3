@@ -32,3 +32,13 @@ export const StickerPackQuery = z.object({
 
 export type StickerSingleQuery = z.infer<typeof StickerSingleQuery>;
 export type StickerPackQuery   = z.infer<typeof StickerPackQuery>;
+
+export const StickerPackResponse = z.object({
+  ok: z.literal(true),
+  data: z.object({
+    filename: z.string(),
+    format: z.string(),
+    // Signed proxy URL; a Promise here would mean a missing await.
+    url: z.string(),
+  }),
+});

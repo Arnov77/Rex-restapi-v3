@@ -3,7 +3,7 @@ import { statSync, createReadStream } from 'node:fs';
 import { basename } from 'node:path';
 import { ytdlpDownloadAudio, getTempDir } from './ytdlp.js';
 import { YtPlayQuery } from './ytplay.schemas.js';
-import { isYoutubeHost } from './youtube.schemas.js';
+import { YtPlayResponse, isYoutubeHost } from './youtube.schemas.js';
 import { shortProxyUrl } from '@modules/downloaders/_proxy/proxy.token.js';
 import { publicBaseUrl } from '@shared/utils/publicBaseUrl.js';
 
@@ -40,6 +40,7 @@ const ytplayRoutes: FastifyPluginAsyncZod = async (app) => {
         summary: 'Search YouTube and convert the result to MP3.',
         description: 'Accepts a search query or a direct YouTube URL.',
         querystring: YtPlayQuery,
+        response: { 200: YtPlayResponse },
       },
     },
     async (req) => {
@@ -50,13 +51,13 @@ const ytplayRoutes: FastifyPluginAsyncZod = async (app) => {
       const fileId = basename(result.filePath);
       const internalUrl = `${base}/api/downloader/ytplay/file/${fileId}`;
       const safeTitle = result.title.replace(/[^a-zA-Z0-9 _-]/g, '').trim() || 'youtube-audio';
-      const proxyUrl = shortProxyUrl(base, internalUrl, {
+      const proxyUrl = await shortProxyUrl(base, internalUrl, {
         filename: `${safeTitle}.mp3`,
         contentType: 'audio/mpeg',
       });
 
       return {
-        ok: true,
+        ok: true as const,
         data: {
           title: result.title,
           author: result.author,
@@ -64,7 +65,7 @@ const ytplayRoutes: FastifyPluginAsyncZod = async (app) => {
           duration: result.duration,
           source: parsed.type,
           url: proxyUrl,
-          format: 'mp3',
+          format: 'mp3' as const,
         },
       };
     },

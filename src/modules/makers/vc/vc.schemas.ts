@@ -22,3 +22,13 @@ export const VcQuery = z.object({
 });
 
 export type VcQuery = z.infer<typeof VcQuery>;
+
+export const VcResponse = z.object({
+  ok: z.literal(true),
+  data: z.object({
+    effect: z.string(),
+    format: z.string(),
+    // Signed proxy URL; a Promise here would mean a missing await.
+    url: z.string(),
+  }),
+});

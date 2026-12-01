@@ -2,7 +2,7 @@ import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { statSync, createReadStream } from 'node:fs';
 import { basename } from 'node:path';
 import { vcService } from './vc.service.js';
-import { VcQuery } from './vc.schemas.js';
+import { VcQuery, VcResponse } from './vc.schemas.js';
 import { shortProxyUrl } from '@modules/downloaders/_proxy/proxy.token.js';
 import { publicBaseUrl } from '@shared/utils/publicBaseUrl.js';
 
@@ -26,6 +26,7 @@ const vcRoutes: FastifyPluginAsyncZod = async (app) => {
         tags: ['maker'],
         summary: 'Apply an audio effect to an audio file.',
         querystring: VcQuery,
+        response: { 200: VcResponse },
       },
     },
     async (req) => {
@@ -38,13 +39,13 @@ const vcRoutes: FastifyPluginAsyncZod = async (app) => {
       const fileId     = basename(result.filePath);
       const internalUrl = `${base}/api/maker/vc/file/${fileId}`;
 
-      const url = shortProxyUrl(base, internalUrl, {
+      const url = await shortProxyUrl(base, internalUrl, {
         filename:    `vc-${req.query.effect}.${result.format}`,
         contentType: result.mimeType,
       });
 
       return {
-        ok: true,
+        ok: true as const,
         data: {
           effect: req.query.effect,
           format: result.format,

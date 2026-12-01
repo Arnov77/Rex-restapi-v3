@@ -2,7 +2,7 @@ import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { statSync, createReadStream } from 'node:fs';
 import { basename } from 'node:path';
 import { downloadYoutube } from './youtube.service.js';
-import { YoutubeQuery } from './youtube.schemas.js';
+import { YoutubeQuery, YoutubeVideoResponse } from './youtube.schemas.js';
 import { getTempDir } from './ytdlp.js';
 import { shortProxyUrl } from '@modules/downloaders/_proxy/proxy.token.js';
 import { publicBaseUrl } from '@shared/utils/publicBaseUrl.js';
@@ -30,6 +30,7 @@ const youtubeRoutes: FastifyPluginAsyncZod = async (app) => {
         tags: ['download'],
         summary: 'Download a YouTube video.',
         querystring: YoutubeQuery,
+        response: { 200: YoutubeVideoResponse },
       },
     },
     async (req) => {
@@ -40,19 +41,19 @@ const youtubeRoutes: FastifyPluginAsyncZod = async (app) => {
       const base = publicBaseUrl(req);
       const fileId = basename(media.filePath);
       const internalUrl = `${base}/api/downloader/youtube/file/${fileId}`;
-      const proxyUrl = shortProxyUrl(base, internalUrl, {
+      const proxyUrl = await shortProxyUrl(base, internalUrl, {
         filename: `${result.title.replace(/[^a-zA-Z0-9 _-]/g, '')} (${media.quality}).mp4`,
         contentType: 'video/mp4',
       });
 
       return {
-        ok: true,
+        ok: true as const,
         data: {
           title: result.title,
           author: result.author,
           thumbnail: result.thumbnail,
           duration: result.duration,
-          media: [{ type: 'video', url: proxyUrl, quality: media.quality }],
+          media: [{ type: 'video' as const, url: proxyUrl, quality: media.quality }],
         },
       };
     },

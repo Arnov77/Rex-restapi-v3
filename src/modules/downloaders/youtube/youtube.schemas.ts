@@ -27,3 +27,39 @@ export const YoutubeQuery = z.object({
   quality: z.enum(['1080', '720', '480', '360']).default('720').optional(),
 });
 export type YoutubeQuery = z.infer<typeof YoutubeQuery>;
+
+/** Response for the audio-only YouTube routes (ytmp3 / ytplay). */
+export const YoutubeAudioResponse = z.object({
+  ok: z.literal(true),
+  data: z.object({
+    title: z.string(),
+    author: z.string(),
+    // Signed proxy URL. Typed as a plain string: a Promise here would mean a
+    // missing await, which must fail at compile time, not serialize as {}.
+    url: z.string(),
+    format: z.literal('mp3'),
+  }),
+});
+
+/** Response for ytplay, which also echoes how the query was interpreted. */
+export const YtPlayResponse = YoutubeAudioResponse.extend({
+  data: YoutubeAudioResponse.shape.data.extend({
+    thumbnail: z.string().nullable(),
+    duration: z.number().nullable(),
+    source: z.enum(['url', 'search']),
+  }),
+});
+
+/** Response for the YouTube video route: a single media entry. */
+export const YoutubeVideoResponse = z.object({
+  ok: z.literal(true),
+  data: z.object({
+    title: z.string(),
+    author: z.object({ name: z.string(), username: z.string() }),
+    thumbnail: z.string().nullable(),
+    duration: z.number().nullable(),
+    media: z.array(
+      z.object({ type: z.literal('video'), url: z.string(), quality: z.string().optional() }),
+    ),
+  }),
+});

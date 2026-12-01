@@ -3,7 +3,7 @@ import type { FastifyRequest } from 'fastify';
 import { statSync, createReadStream } from 'node:fs';
 import { basename } from 'node:path';
 import { stickerService } from './sticker.service.js';
-import { StickerSingleQuery, StickerPackQuery } from './sticker.schemas.js';
+import { StickerSingleQuery, StickerPackQuery, StickerPackResponse } from './sticker.schemas.js';
 import { shortProxyUrl } from '@modules/downloaders/_proxy/proxy.token.js';
 import { publicBaseUrl } from '@shared/utils/publicBaseUrl.js';
 
@@ -80,6 +80,7 @@ const stickerRoutes: FastifyPluginAsyncZod = async (app) => {
         tags: ['maker'],
         summary: 'Fetch and convert a Telegram sticker pack.',
         querystring: StickerPackQuery,
+        response: { 200: StickerPackResponse },
       },
     },
     async (req) => {
@@ -93,13 +94,13 @@ const stickerRoutes: FastifyPluginAsyncZod = async (app) => {
       const fileId      = basename(result.filePath);
       const internalUrl = `${base}/api/maker/sticker/pack/file/${fileId}`;
 
-      const url = shortProxyUrl(base, internalUrl, {
+      const url = await shortProxyUrl(base, internalUrl, {
         filename:    result.filename,
         contentType: result.mimeType,
       });
 
       return {
-        ok: true,
+        ok: true as const,
         data: {
           filename: result.filename,
           format:   req.query.format,

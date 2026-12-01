@@ -77,7 +77,13 @@ services:
       - ./downloads:/downloads
       # The session is the Telegram userbot login; keep it on the host so it
       # survives rebuilds. Mounted read-write because Telethon updates it.
-      - ./python/deezload/sesi_scraper.session:/app/sesi_scraper.session
+      # Generate it first (docs/deploy.md step 5); create_host_path: false
+      # makes a missing file fail loudly instead of becoming a directory.
+      - type: bind
+        source: ./python/deezload/sesi_scraper.session
+        target: /app/sesi_scraper.session
+        bind:
+          create_host_path: false
     expose:
       - "8001"
     mem_limit: 512m

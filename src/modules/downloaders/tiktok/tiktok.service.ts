@@ -65,7 +65,11 @@ async function fetchApifyLookup(url: string, signal?: AbortSignal): Promise<Apif
 
 async function runApifyLookup(url: string, token: string, signal?: AbortSignal): Promise<ApifyLookup> {
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 20_000);
+  // The actor downloads the video when shouldDownloadVideos is on, which is
+  // what makes it return videoMeta.downloadAddr. It still takes seconds, and
+  // this call sits on the request path only when cobalt and tikwm already
+  // failed, so it gets a longer budget than the metadata-only version had.
+  const timeout = setTimeout(() => controller.abort(), 60_000);
   const mergedSignal = signal ? AbortSignal.any([signal, controller.signal]) : controller.signal;
 
   try {
@@ -77,7 +81,9 @@ async function runApifyLookup(url: string, token: string, signal?: AbortSignal):
         body: JSON.stringify({
           postURLs: [url],
           scrapeRelatedVideos: false,
-          shouldDownloadVideos: false,
+          // Add-on charged per video, and the only thing that fills
+          // videoMeta.downloadAddr — the media fallback depends on it.
+          shouldDownloadVideos: true,
           shouldDownloadCovers: false,
           shouldDownloadSlideshowImages: false,
           downloadSubtitlesOptions: 'NEVER_DOWNLOAD_SUBTITLES',
@@ -101,7 +107,7 @@ async function runApifyLookup(url: string, token: string, signal?: AbortSignal):
     if (thumbnail) meta.thumbnail = thumbnail;
     if (typeof item.videoMeta?.duration === 'number') meta.duration = item.videoMeta.duration;
 
-    // shouldDownloadVideos=false keeps this on TikTok's CDN; an Apify store
+    // shouldDownloadVideos=true keeps this on TikTok's CDN; an Apify store
     // URL would need the token, which the proxy does not send.
     const downloadAddr: string | undefined = item.videoMeta?.downloadAddr;
     const mediaUrl = downloadAddr && !downloadAddr.includes('api.apify.com') ? downloadAddr : null;

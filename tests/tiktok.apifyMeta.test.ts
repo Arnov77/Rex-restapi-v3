@@ -42,7 +42,7 @@ describe('tiktok metadata via Apify', () => {
       if (url.startsWith('https://api.apify.com/')) {
         const body = JSON.parse(String(init?.body));
         expect(body.postURLs).toEqual(['https://www.tiktok.com/@alice/video/111']);
-        expect(body.shouldDownloadVideos).toBe(false);
+        expect(body.shouldDownloadVideos).toBe(true);
         return json([APIFY_ITEM]);
       }
       return json({

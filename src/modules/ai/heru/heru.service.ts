@@ -7,7 +7,7 @@ import { buildSystemPrompt, type SystemPromptConfig } from './heru.presets.js';
 import { wibNow } from '@shared/utils/wibNow.js';
 import { withHermes } from '@shared/hermesRotator.js';
 
-const HERMES_MODEL = '772f2dkv/zai-org/GLM-5.3-Flash';
+const HERMES_MODEL = 'heru';
 
 const MAX_HISTORY_MESSAGES = 20;
 const SESSION_TTL_SECONDS = 24 * 60 * 60;

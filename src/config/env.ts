@@ -1,6 +1,9 @@
 import 'dotenv/config';
 import { z } from 'zod';
 
+/** `.env` entries copied as `KEY=` should mean "unset", not an empty value. */
+const emptyToUndefined = (v: unknown) => (typeof v === 'string' && v.trim() === '' ? undefined : v);
+
 const schema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   HOST: z.string().default('0.0.0.0'),
@@ -149,11 +152,29 @@ const schema = z.object({
 
   // Outgoing mail for password resets. Optional: without it the forgot-
   // password endpoint answers 503 instead of the server refusing to boot.
+  // Driver selection: "smtp" (default) or "cloudmail". When unset, Cloud Mail
+  // is picked automatically if CLOUDMAIL_BASE_URL is present.
+  MAIL_PROVIDER: z.preprocess(emptyToUndefined, z.enum(['smtp', 'cloudmail']).optional()),
   SMTP_HOST: z.string().optional(),
   SMTP_PORT: z.coerce.number().int().default(465),
   SMTP_USER: z.string().optional(),
   SMTP_PASS: z.string().optional(),
   SMTP_FROM: z.string().optional(),
+
+  // Cloud Mail (https://github.com/maillab/cloud-mail) — a self-hosted
+  // Cloudflare mail service with a JSON API. Only used when MAIL_PROVIDER is
+  // "cloudmail" (or auto-detected from CLOUDMAIL_BASE_URL).
+  CLOUDMAIL_BASE_URL: z.preprocess(emptyToUndefined, z.string().url().optional()),
+  // Account used to sign in to Cloud Mail's API, not necessarily the sender.
+  CLOUDMAIL_EMAIL: z.preprocess(emptyToUndefined, z.string().optional()),
+  CLOUDMAIL_PASSWORD: z.preprocess(emptyToUndefined, z.string().optional()),
+  // Sender account registered in Cloud Mail. Accepts `addr@domain` or
+  // `Name <addr@domain>`; defaults to CLOUDMAIL_EMAIL.
+  CLOUDMAIL_FROM: z.preprocess(emptyToUndefined, z.string().optional()),
+  CLOUDMAIL_FROM_NAME: z.preprocess(emptyToUndefined, z.string().optional()),
+  // Optional: resolved from /api/account/list when unset.
+  CLOUDMAIL_ACCOUNT_ID: z.preprocess(emptyToUndefined, z.coerce.number().int().positive().optional()),
+  CLOUDMAIL_TIMEOUT_MS: z.preprocess(emptyToUndefined, z.coerce.number().int().min(1000).default(15_000)),
 
 
   // Public origin for links we hand back to clients (email reset links,
@@ -180,6 +201,23 @@ const schema = z.object({
         'wajib diisi di NODE_ENV=production (mis. https://api.domainkamu.com) — ' +
         'tanpa ini download link dan proxy token akan menunjuk ke domain default',
     });
+  }
+
+  // Only fail the boot when Cloud Mail was requested explicitly. With only
+  // CLOUDMAIL_BASE_URL set the driver is auto-detected, and a partial setup
+  // simply leaves mailerConfigured() false (the endpoint answers 503).
+  if (env.MAIL_PROVIDER === 'cloudmail') {
+    const missing: string[] = [];
+    if (!env.CLOUDMAIL_BASE_URL) missing.push('CLOUDMAIL_BASE_URL');
+    if (!env.CLOUDMAIL_EMAIL) missing.push('CLOUDMAIL_EMAIL');
+    if (!env.CLOUDMAIL_PASSWORD) missing.push('CLOUDMAIL_PASSWORD');
+    if (missing.length > 0) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['MAIL_PROVIDER'],
+        message: `MAIL_PROVIDER=cloudmail but ${missing.join(', ')} ${missing.length === 1 ? 'is' : 'are'} not set`,
+      });
+    }
   }
 });
 

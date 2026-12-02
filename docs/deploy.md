@@ -502,4 +502,5 @@ each gate one feature:
 | `REMOVEBG_API_KEY` | Background removal |
 | `CF_WORKER_URL`, `CF_WORKER_API_KEY` | Image generation |
 | `GEOIP_CITY_DB`, `GEOIP_ASN_DB` | IP lookup |
-| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM` | Password reset mail |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM` | Password reset mail over SMTP |
+| `MAIL_PROVIDER` (`smtp`/`cloudmail`), `CLOUDMAIL_BASE_URL`, `CLOUDMAIL_EMAIL`, `CLOUDMAIL_PASSWORD`, `CLOUDMAIL_FROM`, `CLOUDMAIL_ACCOUNT_ID` | Password reset mail over [Cloud Mail](https://github.com/maillab/cloud-mail); auto-selected when `CLOUDMAIL_BASE_URL` is set |

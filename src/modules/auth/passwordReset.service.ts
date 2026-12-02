@@ -28,7 +28,7 @@ export function passwordResetService(db: SupabaseClient) {
     async request(email: string, log?: Log): Promise<void> {
       if (!mailerConfigured()) {
         throw new AppError(
-          503, 'MAIL_NOT_CONFIGURED', 'SMTP is not configured', undefined,
+          503, 'MAIL_NOT_CONFIGURED', 'Email delivery is not configured', undefined,
           'Reset lewat email belum tersedia. Hubungi support@rexapi.my.id.',
         );
       }

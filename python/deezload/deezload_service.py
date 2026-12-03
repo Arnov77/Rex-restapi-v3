@@ -190,6 +190,15 @@ def _punya_audio(msg) -> bool:
     return bool(msg and (msg.document or msg.audio))
 
 
+def _durasi(pesan) -> int | None:
+    """Durasi audio (detik) dari metadata file Telegram."""
+    try:
+        d = getattr(pesan.file, 'duration', None)
+        return int(d) if d else None
+    except Exception:
+        return None
+
+
 async def tunggu_pesan_audio(pesan_klik, timeout: int = 90):
     loop = asyncio.get_event_loop()
     fut: asyncio.Future = loop.create_future()
@@ -234,6 +243,7 @@ class HasilUnduhan(BaseModel):
     file_name: str
     title: str | None = None
     description: str | None = None
+    duration: int | None = None  # detik
 
 
 async def _unduh_berpart(pesan_audio, dest_path: Path, ukuran: int) -> None:
@@ -396,6 +406,7 @@ async def unduh_lagu(query: str, artist: str | None = None) -> HasilUnduhan | No
         file_name=path.name,
         title=getattr(target, 'title', None),
         description=getattr(target, 'description', None),
+        duration=_durasi(pesan_audio),
     )
 
 
@@ -474,6 +485,23 @@ async def _tunggu_audio_setelah(setelah_id: int, timeout: int = 90):
         client.remove_event_handler(handler, events.MessageEdited(chats=BOT_USERNAME))
 
 
+async def _log_balasan_bot(setelah_id: int, maks: int = 8):
+    """Debug: catat apa yang sebenarnya dibalas bot setelah pesan kita."""
+    try:
+        msgs = await client.get_messages(BOT_USERNAME, min_id=setelah_id, limit=maks)
+    except Exception as e:
+        log.error(f'Gagal membaca balasan bot: {e}')
+        return
+    if not msgs:
+        log.error('    -> Bot sama sekali tidak membalas.')
+        return
+    for m in sorted(msgs, key=lambda x: x.id):
+        tombol = [b.text for baris in (m.buttons or []) for b in baris]
+        jenis = 'audio' if _punya_audio(m) else ('foto' if m.photo else 'teks')
+        teks = (m.raw_text or '').replace('\n', ' | ')[:200]
+        log.error(f'    -> Bot [{jenis}] "{teks}" tombol={tombol}')
+
+
 async def unduh_spotify(url: str) -> HasilUnduhan | None:
     log.info(f'Spotify track: {url}')
 
@@ -492,7 +520,8 @@ async def unduh_spotify(url: str) -> HasilUnduhan | None:
             break
 
     if pesan_audio is None:
-        log.error('Gagal mendapatkan audio Spotify dari bot.')
+        log.error('Gagal mendapatkan audio Spotify dari bot. Balasan bot:')
+        await _log_balasan_bot(terkirim.id)
         return None
 
     path = await download_cepat(pesan_audio, DOWNLOAD_DIR)
@@ -512,6 +541,7 @@ async def unduh_spotify(url: str) -> HasilUnduhan | None:
         file_name=path.name,
         title=title,
         description=artist,
+        duration=_durasi(pesan_audio),
     )
 
 
@@ -579,7 +609,8 @@ async def unduh_koleksi(url: str) -> tuple[list[HasilUnduhan], int | None]:
         terkirim = await client.send_message(BOT_USERNAME, url)
         menu = await _tunggu_menu_koleksi(terkirim.id)
         if menu is None:
-            log.error('Bot tidak membalas dengan tombol GET ALL.')
+            log.error('Bot tidak membalas dengan tombol GET ALL. Balasan bot:')
+            await _log_balasan_bot(terkirim.id)
             return [], None
 
         m = re.search(r'Total tracks:\s*(\d+)', menu.raw_text or '')
@@ -614,6 +645,7 @@ async def unduh_koleksi(url: str) -> tuple[list[HasilUnduhan], int | None]:
             file_name=path.name,
             title=title,
             description=artist,
+            duration=_durasi(pesan),
         )
 
     # gather menjaga urutan sesuai urutan lagu dari bot
@@ -664,6 +696,7 @@ def _respon_unduhan(hasil: HasilUnduhan) -> JSONResponse:
         'file_token': _buat_file_token(hasil.file_path),
         'title': hasil.title,
         'description': hasil.description,
+        'duration': hasil.duration,
     })
 
 
@@ -738,6 +771,7 @@ async def download_spotify_collection(req: SpotifyRequest, x_internal_secret: st
                 'file_token': _buat_file_token(h.file_path),
                 'title': h.title,
                 'description': h.description,
+                'duration': h.duration,
             }
             for h in daftar
         ],

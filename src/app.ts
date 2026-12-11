@@ -40,6 +40,7 @@ import nsfwRoutes from './modules/tools/nsfw/nsfw.routes.js';
 import randomMemeRoutes from './modules/tools/randomsticker/randomsticker.routes.js';
 import randomStickerAdminRoutes from './modules/tools/randomsticker/randomsticker.admin.routes.js';
 import combineRoutes from './modules/tools/combine/combine.routes.js';
+import amRoutes from './modules/tools/am/am.routes.js';
 
 //=========[Makers]========
 import bratRoutes from './modules/makers/brat/brat.routes.js';
@@ -246,6 +247,7 @@ export async function buildApp(opts: BuildOpts = {}): Promise<FastifyInstance> {
   await app.register(randomMemeRoutes, { prefix: '/api/tools/random-sticker' });
   await app.register(randomStickerAdminRoutes, { prefix: '/api/admin/randomSticker/packs' });
   await app.register(combineRoutes, { prefix: '/api/tools/combine' });
+  await app.register(amRoutes, { prefix: '/api/tools/am' });
   
   //=======[MAKERS]=======
   await app.register(tgstickerRoutes, { prefix: '/api/maker/tgsticker' });

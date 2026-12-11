@@ -16,6 +16,7 @@ export const DeezloadResponse = z.object({
     artist: z.string().nullable(),
     album: z.string().nullable(),
     filename: z.string(),
+    duration: z.number().nullable(),
     format: z.literal('flac'),
     url: z.string(),
   }),

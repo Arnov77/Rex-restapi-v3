@@ -8,6 +8,25 @@ import { publicBaseUrl } from '@shared/utils/publicBaseUrl.js';
 // The service hands back URLs its own token can open (an Apify store), so
 // this download route streams the file from our response instead of
 // returning a link. It is fetched without the /p/ proxy in between.
+const IMAGE_CONTENT_TYPES: Record<string, string> = {
+  jpg: 'image/jpeg',
+  jpeg: 'image/jpeg',
+  png: 'image/png',
+  webp: 'image/webp',
+  gif: 'image/gif',
+};
+
+function imageMeta(url: string): { ext: string; contentType: string } {
+  try {
+    const match = new URL(url).pathname.match(/\.(jpe?g|png|webp|gif)$/i);
+    const raw = match?.[1]?.toLowerCase();
+    const ext = raw === 'jpeg' ? 'jpg' : (raw ?? 'jpg');
+    return { ext, contentType: IMAGE_CONTENT_TYPES[ext] ?? 'image/jpeg' };
+  } catch {
+    return { ext: 'jpg', contentType: 'image/jpeg' };
+  }
+}
+
 const tiktokRoutes: FastifyPluginAsyncZod = async (app) => {
   // Downloads are the most expensive thing we serve (yt-dlp/ffmpeg plus
   // up to DOWNLOAD_MAX_BYTES of proxied traffic), so they carry both a
@@ -62,14 +81,16 @@ const tiktokRoutes: FastifyPluginAsyncZod = async (app) => {
       const base = publicBaseUrl(req);
       const media = await Promise.all(result.media
         .filter((m) => m.type !== 'audio') // audio is separate endpoint /api/download/ttmp3
-        .map(async (m) => {
-        const ext = m.type === 'video' ? 'mp4' : 'jpg';
-        const ct = m.type === 'video' ? 'video/mp4' : 'image/jpeg';
+        .map(async (m, i) => {
+        const { ext, contentType } = m.type === 'image'
+          ? imageMeta(m.url)
+          : { ext: 'mp4', contentType: 'video/mp4' };
+        const filename = m.type === 'image' ? `tiktok-${i + 1}.${ext}` : `tiktok.${ext}`;
         return {
           ...m,
           url: await shortProxyUrl(base, m.url, {
-            filename: `tiktok.${ext}`,
-            contentType: ct,
+            filename,
+            contentType,
           }),
         };
       }));

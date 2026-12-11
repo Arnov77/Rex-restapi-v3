@@ -69,7 +69,7 @@ const spotifyRoutes: FastifyPluginAsyncZod = async (app) => {
 
         return reply
           .code(206)
-          .header('content-type', 'audio/mp4')
+          .header('content-type', entry.contentType)
           .header('content-length', String(end - start + 1))
           .header('content-range', `bytes ${start}-${end}/${fileSize}`)
           .header('accept-ranges', 'bytes')
@@ -81,7 +81,7 @@ const spotifyRoutes: FastifyPluginAsyncZod = async (app) => {
       // Full response dengan inline supaya bisa di-stream/play di browser
       return reply
         .code(200)
-        .header('content-type', 'audio/mp4')
+        .header('content-type', entry.contentType)
         .header('content-length', String(fileSize))
         .header('accept-ranges', 'bytes')
         .header('content-disposition', `inline; filename="${safeFilename}"`)

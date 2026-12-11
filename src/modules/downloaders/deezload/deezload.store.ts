@@ -8,6 +8,7 @@ export interface DeezloadEntry {
   fileName: string;
   title: string | null;
   description: string | null;
+  duration: number | null;
   expiresAt: number;
 }
 

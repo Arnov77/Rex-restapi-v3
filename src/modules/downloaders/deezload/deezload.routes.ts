@@ -73,6 +73,7 @@ const deezloadRoutes: FastifyPluginAsyncZod = async (app) => {
                 fileName: result.file_name,
                 title: result.title,
                 description: result.description,
+                duration: result.duration ?? null,
                 expiresAt: Date.now() + 60 * 60 * 1000,
               };
               cache.set(key, e);
@@ -103,6 +104,7 @@ const deezloadRoutes: FastifyPluginAsyncZod = async (app) => {
             artist: parsedArtist,
             album,
             filename: entry.fileName,
+            duration: entry.duration,
             format: 'flac' as const,
             url,
           },

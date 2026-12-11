@@ -34,12 +34,39 @@ type TiktokMeta = Pick<TiktokResult, 'title' | 'author' | 'thumbnail' | 'duratio
 
 interface ApifyLookup {
   meta: Partial<TiktokMeta>;
+  /** Video URL from the Apify key-value store, or null for slideshows. */
   mediaUrl: string | null;
+  /** Slideshow/photo URLs, in post order. Empty for video posts. */
+  images: string[];
+  isSlideshow: boolean;
 }
 
 const lookupCache = new LruCache<string, ApifyLookup>({ max: 500, ttlMs: 15 * 60 * 1000 });
 
-const EMPTY_LOOKUP: ApifyLookup = { meta: {}, mediaUrl: null };
+const EMPTY_LOOKUP: ApifyLookup = { meta: {}, mediaUrl: null, images: [], isSlideshow: false };
+
+/** Pull http(s) URLs out of the actor's various media field shapes. */
+function collectUrls(value: unknown): string[] {
+  if (!Array.isArray(value)) return [];
+  const urls: string[] = [];
+  for (const entry of value) {
+    if (typeof entry === 'string' && /^https?:\/\//i.test(entry)) {
+      urls.push(entry);
+      continue;
+    }
+    if (entry && typeof entry === 'object') {
+      const obj = entry as Record<string, unknown>;
+      for (const key of ['downloadLink', 'tiktokLink', 'url', 'downloadAddr']) {
+        const candidate = obj[key];
+        if (typeof candidate === 'string' && /^https?:\/\//i.test(candidate)) {
+          urls.push(candidate);
+          break;
+        }
+      }
+    }
+  }
+  return [...new Set(urls)];
+}
 
 async function fetchApifyLookup(url: string, signal?: AbortSignal): Promise<ApifyLookup> {
   const token = loadEnv().APIFY_API_TOKEN;
@@ -95,12 +122,26 @@ async function runApifyLookup(url: string, token: string, signal?: AbortSignal):
     if (thumbnail) meta.thumbnail = thumbnail;
     if (typeof item.videoMeta?.duration === 'number') meta.duration = item.videoMeta.duration;
 
-    // The actor stores the download in an Apify key-value store, so the URL
-    // is useless to a client that cannot send our token.
-    const mediaUrl: string | undefined = item.videoMeta?.downloadAddr;
-    if (!mediaUrl || !mediaUrl.startsWith('https://api.apify.com/')) return { meta, mediaUrl: null };
+    // The actor stores videos in an Apify key-value store. Photo/slideshow
+    // posts have no downloadAddr; their images live in slideshowImageLinks
+    // (and, when the download add-on is enabled, mediaUrls).
+    const mediaUrls = collectUrls(item.mediaUrls);
+    const slideshowUrls = collectUrls(item.slideshowImageLinks);
+    const isSlideshow = item.isSlideshow === true || slideshowUrls.length > 0;
+    const images = isSlideshow ? [...new Set([...slideshowUrls, ...mediaUrls])] : [];
 
-    return { meta, mediaUrl };
+    if (isSlideshow) {
+      return { meta, mediaUrl: null, images, isSlideshow: true };
+    }
+
+    const downloadAddr: unknown = item.videoMeta?.downloadAddr;
+    const mediaUrl = typeof downloadAddr === 'string' && downloadAddr.startsWith('https://api.apify.com/')
+      ? downloadAddr
+      : mediaUrls[0]?.startsWith('https://api.apify.com/')
+        ? mediaUrls[0]
+        : null;
+
+    return { meta, mediaUrl, images: [], isSlideshow: false };
   } catch {
     return EMPTY_LOOKUP;
   } finally {
@@ -113,8 +154,16 @@ async function runApifyLookup(url: string, token: string, signal?: AbortSignal):
  * the result through `sendUpstream`, which re-checks the URL and streams.
  */
 export async function openTiktokMedia(url: string, signal?: AbortSignal): Promise<Response> {
-  const mediaUrl = (await fetchApifyLookup(url, signal)).mediaUrl;
+  const lookup = await fetchApifyLookup(url, signal);
+  const mediaUrl = lookup.mediaUrl;
   if (!mediaUrl) {
+    if (lookup.isSlideshow) {
+      throw new AppError(
+        400,
+        'TIKTOK_SLIDESHOW',
+        'This post is a slideshow/photo post. Use GET /api/downloader/tiktok and download data.media[].url.',
+      );
+    }
     throw new AppError(502, 'TIKTOK_DOWNLOAD_FAILED', 'Could not download this TikTok video. It may be private, deleted, or the scraper is out of credit.');
   }
 
@@ -138,16 +187,22 @@ export async function downloadTiktok(url: string, signal?: AbortSignal): Promise
   }
 
   const lookup = await fetchApifyLookup(url, signal);
-  if (!lookup.mediaUrl) {
-    throw new AppError(502, 'TIKTOK_DOWNLOAD_FAILED', 'Could not download this TikTok video. It may be private, deleted, or the scraper is out of credit.');
+  const media: TiktokResult['media'] = lookup.isSlideshow
+    ? lookup.images.map((imageUrl) => ({ type: 'image', url: imageUrl }))
+    : lookup.mediaUrl
+      ? [{ type: 'video', url: lookup.mediaUrl, quality: 'hd' }]
+      : [];
+
+  if (!media.length) {
+    throw new AppError(502, 'TIKTOK_DOWNLOAD_FAILED', 'Could not download this TikTok post. It may be private, deleted, or the scraper is out of credit.');
   }
 
   return {
-    title: 'TikTok Video',
+    title: lookup.isSlideshow ? 'TikTok Slideshow' : 'TikTok Video',
     author: { name: '', username: '' },
     thumbnail: null,
     duration: null,
     ...lookup.meta,
-    media: [{ type: 'video', url: lookup.mediaUrl, quality: 'hd' }],
+    media,
   };
 }

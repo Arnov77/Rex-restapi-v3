@@ -102,4 +102,28 @@ describe('tiktok downloader (Apify only)', () => {
       code: 'TIKTOK_DOWNLOAD_FAILED',
     });
   });
+
+  it('returns every image for a slideshow/photo post', async () => {
+    const SLIDESHOW = {
+      text: 'photo dump',
+      authorMeta: { name: 'eve', nickName: 'Eve' },
+      videoMeta: { duration: 0, coverUrl: 'https://cdn.example/cover.jpg' },
+      isSlideshow: true,
+      mediaUrls: [],
+      slideshowImageLinks: [
+        { tiktokLink: 'https://cdn.example/1.jpeg', downloadLink: 'https://cdn.example/1.jpeg' },
+        { tiktokLink: 'https://cdn.example/2.jpeg', downloadLink: 'https://cdn.example/2.jpeg' },
+      ],
+    };
+    const calls = stubFetch(() => json([SLIDESHOW]));
+    const { downloadTiktok } = await loadService('tok');
+
+    const result = await downloadTiktok('https://www.tiktok.com/@eve/photo/9');
+
+    expect(calls[0]?.body).toMatchObject({ shouldDownloadSlideshowImages: false });
+    expect(result.media).toEqual([
+      { type: 'image', url: 'https://cdn.example/1.jpeg' },
+      { type: 'image', url: 'https://cdn.example/2.jpeg' },
+    ]);
+  });
 });

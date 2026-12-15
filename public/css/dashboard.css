@@ -1609,7 +1609,9 @@ code, pre, .mono { font-family: var(--font-mono); }
 .notif-head strong{font-size:13px;font-weight:600;color:var(--fg)}
 .notif-count{font-size:11px;color:var(--fg-dim);font-family:var(--font-mono)}
 .notif-list{display:flex;flex-direction:column}
-.notif-item{padding:11px 14px;border-bottom:1px solid var(--b-1);display:flex;flex-direction:column;gap:4px}
+.notif-item{width:100%;padding:11px 14px;border:0;border-bottom:1px solid var(--b-1);display:flex;flex-direction:column;gap:4px;background:transparent;text-align:left;font-family:inherit;cursor:pointer;transition:background 120ms ease}
+.notif-item:hover{background:var(--bg-2)}
+.notif-item:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
 .notif-item:last-child{border-bottom:0}
 .notif-item-top{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
 .notif-item-title{font-size:12.5px;font-weight:600;color:var(--fg);line-height:1.35}

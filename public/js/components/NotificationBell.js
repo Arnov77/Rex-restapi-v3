@@ -1,10 +1,10 @@
 /**
  * NotificationBell — topbar bell that opens a dropdown of recent notices.
  *
- * Notices come from the same CHANGELOG the dashboard modal uses, so a release
+ * Notices come from the same endpoint the dashboard modal uses, so a release
  * is announced once through the modal and stays readable here afterwards. The
- * unread dot clears when the panel is opened; the "what's new" modal keeps its
- * own dismissed state, so the two never fight over one localStorage key.
+ * unread dot clears when the panel is opened. Clicking a notice emits
+ * `open-changelog` and the dashboard shows its full modal.
  */
 
 import { h, ref, computed, onMounted, onBeforeUnmount } from 'vue';
@@ -14,7 +14,10 @@ const LS_BELL_SEEN = 'rex.bellSeen';
 
 export default {
   name: 'NotificationBell',
-  setup() {
+  // Emitted so the dashboard opens its own what's-new modal — the bell shows a
+  // one-line summary, the modal shows every bullet of every release.
+  emits: ['open-changelog'],
+  setup(_props, { emit }) {
     const open = ref(false);
     const seenId = ref(localStorage.getItem(LS_BELL_SEEN) || '');
     let rootEl = null;
@@ -89,13 +92,23 @@ export default {
           h('span', { class: 'notif-count' }, notices.value.length + ' pesan'),
         ]),
         h('div', { class: 'notif-list' },
-          notices.value.map((n) => h('article', { class: 'notif-item', key: n.id }, [
+          notices.value.map((n) => h('button', {
+            type: 'button',
+            class: 'notif-item',
+            key: n.id,
+            onClick: (e) => {
+              // Let the document handler close the panel, then open the modal.
+              e.stopPropagation();
+              open.value = false;
+              emit('open-changelog');
+            },
+          }, [
             h('div', { class: 'notif-item-top' }, [
               h('span', { class: 'notif-item-title' }, n.title),
               h('span', { class: 'notif-item-date' }, n.date),
             ]),
-            h('p', { class: 'notif-item-body' }, n.body),
-            n.extra > 0 && h('span', { class: 'notif-item-more' }, '+' + n.extra + ' perubahan lain'),
+            n.body && h('p', { class: 'notif-item-body' }, n.body),
+            h('span', { class: 'notif-item-more' }, 'Lihat selengkapnya →'),
           ])),
         ),
         h('a', {

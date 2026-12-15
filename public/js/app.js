@@ -243,7 +243,7 @@ const App = {
             h('span', { class: 'topbar-quota-dot' }),
             (auth.state.usage.used ?? 0) + ' / ' + (auth.state.usage.limit ?? 0),
           ]),
-          h(NotificationBell),
+          h(NotificationBell, { onOpenChangelog: openChangelog }),
           h(UserMenu),
         ]),
       ]);
@@ -309,6 +309,12 @@ const App = {
     function dismissChangelog() {
       changelogOpen.value = false;
       localStorage.setItem(LS_CHANGELOG, latestId(changelogEntries.value));
+    }
+
+    /** Opened from the bell — refreshes first so a new post is included. */
+    async function openChangelog() {
+      changelogEntries.value = await loadChangelog();
+      changelogOpen.value = true;
     }
 
     /**

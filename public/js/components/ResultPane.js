@@ -130,6 +130,47 @@ export default {
       ]);
     }
 
+    function renderVideo() {
+      const r = props.result;
+      const ext = (r.contentType.split('/')[1] || 'mp4').split(';')[0];
+      const fname = `${props.filename}.${ext}`;
+      return h('div', { class: 'result-body' }, [
+        h('video', {
+          src: r.blobUrl,
+          controls: true,
+          playsinline: true,
+          preload: 'metadata',
+          style: 'width:100%;max-height:min(70vh,520px);border-radius:10px;background:#000',
+        }),
+        h('div', { class: 'download-row' }, [
+          h('a', { class: 'btn', href: r.blobUrl, download: fname }, '⬇ Download ' + fname),
+          h('span', { style: 'color:var(--fg-dim);font-size:12px;align-self:center' },
+            r.blob ? `${(r.blob.size / 1024).toFixed(1)} KB` : '',
+          ),
+        ]),
+      ]);
+    }
+
+    function renderAudio() {
+      const r = props.result;
+      const ext = (r.contentType.split('/')[1] || 'mp3').split(';')[0];
+      const fname = `${props.filename}.${ext}`;
+      return h('div', { class: 'result-body' }, [
+        h('audio', {
+          src: r.blobUrl,
+          controls: true,
+          preload: 'metadata',
+          style: 'width:100%',
+        }),
+        h('div', { class: 'download-row' }, [
+          h('a', { class: 'btn', href: r.blobUrl, download: fname }, '⬇ Download ' + fname),
+          h('span', { style: 'color:var(--fg-dim);font-size:12px;align-self:center' },
+            r.blob ? `${(r.blob.size / 1024).toFixed(1)} KB` : '',
+          ),
+        ]),
+      ]);
+    }
+
     function renderJson() {
       const r = props.result;
       return h('div', { class: 'result-body' },
@@ -188,6 +229,10 @@ export default {
         body = renderError();
       } else if (ct.startsWith('image/')) {
         body = renderImage();
+      } else if (ct.startsWith('video/')) {
+        body = renderVideo();
+      } else if (ct.startsWith('audio/')) {
+        body = renderAudio();
       } else if (r.json !== undefined) {
         body = renderJson();
       } else if (r.text !== undefined) {

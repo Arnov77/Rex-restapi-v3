@@ -184,6 +184,9 @@ export async function buildApp(opts: BuildOpts = {}): Promise<FastifyInstance> {
         scriptSrcAttr: ["'none'"],
         styleSrc: ["'self'", "'unsafe-inline'", 'https://esm.sh', 'https://fonts.googleapis.com'],
         imgSrc: ["'self'", 'data:', 'https:', 'blob:'],
+        // Dashboard previews render video/audio responses from object URLs;
+        // without media-src they inherit default-src 'self' and get blocked.
+        mediaSrc: ["'self'", 'blob:', 'data:'],
         connectSrc: ["'self'", 'https://esm.sh', 'https://sahnaelftuqutevwoinj.supabase.co'],
         fontSrc: ["'self'", 'https://fonts.gstatic.com'],
         objectSrc: ["'none'"],

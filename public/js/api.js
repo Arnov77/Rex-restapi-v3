@@ -176,7 +176,12 @@ export class ApiClient {
       } catch (err) {
         out.text = '<malformed JSON: ' + (err && err.message) + '>';
       }
-    } else if (ct.startsWith('image/') || ct.includes('octet-stream')) {
+    } else if (
+      ct.startsWith('image/') ||
+      ct.startsWith('video/') ||
+      ct.startsWith('audio/') ||
+      ct.includes('octet-stream')
+    ) {
       const blob = await res.blob();
       out.blob = blob;
       out.blobUrl = URL.createObjectURL(blob);

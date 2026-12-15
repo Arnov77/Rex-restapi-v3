@@ -159,7 +159,7 @@ function drawBadge(ctx: SKRSContext2D, cx: number, cy: number, r: number, color:
  * offset by half the gap between its own box centre and the grid centre.
  */
 const ICON_OFFSET: Record<'reply' | 'repost' | 'like' | 'views' | 'bookmark' | 'share', [number, number]> = {
-  reply:    [0, -11.75], // spans 2.5..21  -> centre 11.75
+  reply:    [0, -11.75], // spans 3..20.5  -> centre 11.75
   repost:   [0, -12],    // spans 1..23    -> centre 12
   like:     [0, -12.25], // spans 3.5..21  -> centre 12.25
   views:    [0, -12],    // bars 7..20 + baseline 20
@@ -178,14 +178,17 @@ function drawIcon(ctx: SKRSContext2D, kind: 'reply' | 'repost' | 'like' | 'views
   const u = s / 24;
 
   if (kind === 'reply') {
+    // Closed outlined bubble with a tail at the bottom-left.
     ctx.beginPath();
-    ctx.moveTo(21 * u, 11.5 * u);
-    ctx.bezierCurveTo(21 * u, 17 * u, 16.5 * u, 21 * u, 11.5 * u, 21 * u);
-    ctx.bezierCurveTo(9.5 * u, 21 * u, 7.7 * u, 20.4 * u, 6 * u, 19.4 * u);
-    ctx.lineTo(3 * u, 21 * u);
-    ctx.lineTo(4.9 * u, 15.3 * u);
-    ctx.bezierCurveTo(4.3 * u, 14.1 * u, 4 * u, 12.8 * u, 4 * u, 11.5 * u);
-    ctx.bezierCurveTo(4 * u, 6.5 * u, 8.5 * u, 2.5 * u, 12.5 * u, 2.5 * u);
+    ctx.moveTo(12 * u, 3 * u);
+    ctx.bezierCurveTo(17.2 * u, 3 * u, 21.3 * u, 6.6 * u, 21.3 * u, 11.3 * u);
+    ctx.bezierCurveTo(21.3 * u, 15.9 * u, 17.2 * u, 19.6 * u, 12 * u, 19.6 * u);
+    ctx.bezierCurveTo(10.3 * u, 19.6 * u, 8.7 * u, 19.2 * u, 7.3 * u, 18.4 * u);
+    ctx.lineTo(3.2 * u, 20.5 * u);
+    ctx.lineTo(4.6 * u, 16.4 * u);
+    ctx.bezierCurveTo(3.6 * u, 15.0 * u, 3 * u, 13.2 * u, 3 * u, 11.3 * u);
+    ctx.bezierCurveTo(3 * u, 6.6 * u, 6.9 * u, 3 * u, 12 * u, 3 * u);
+    ctx.closePath();
     ctx.stroke();
   } else if (kind === 'repost') {
     ctx.beginPath();

@@ -12,6 +12,7 @@ Safety checks after minification:
 Run from the project root:  python3 minify_dashboard_css.py
 """
 import gzip
+import os
 import re
 
 SRC = 'css/dashboard.css'
@@ -54,7 +55,46 @@ if errs:
     for e in errs:
         print('  -', e)
     raise SystemExit(1)
-print('audit: balanced braces, clean whitespace, no empty rule bodies')
+
+# Selector-coverage audit: the previous bundle is allowed to add selectors, but
+# every selector the SOURCE defines must survive minification. Catch that here
+# instead of discovering it in production.
+def selectors(css):
+    css = re.sub(r'/\*.*?\*/', '', css, flags=re.S)
+    # Remove @-rules wholesale (@import ... ; and @keyframes/@media {...}) so
+    # their contents are never mistaken for selectors.
+    css = re.sub(r"@import\s+url\([^)]*\)[^;]*;", '', css)
+    css = re.sub(r'@[a-zA-Z-]+[^{;]*\{(?:[^{}]|\{[^{}]*\})*\}', '', css)
+    found = set()
+    for block in re.findall(r'([^{}@]+)\{[^{}]*\}', css):
+        for sel in block.split(','):
+            # Normalise combinators: minification removes the spaces around
+            # '>', so compare against a canonical form or every rule looks lost.
+            sel = re.sub(r'\s*([>+~])\s*', r'\1', sel.strip())
+            sel = re.sub(r'\s+', ' ', sel)
+            if sel:
+                found.add(sel)
+    return found
+
+missing = selectors(open(SRC, encoding='utf-8').read()) - selectors(out)
+if missing:
+    print('AUDIT FAILED — selectors dropped by minification:')
+    for sel in sorted(missing)[:10]:
+        print('  -', sel)
+    raise SystemExit(1)
+
+# Drift warning: rules present in the existing bundle but absent from source
+# mean someone hand-edited the .min.css. Moving them back into the source is the
+# fix; deleting them on the next build is the bug.
+if os.path.exists(OUT):
+    drift = selectors(open(OUT, encoding='utf-8').read()) - selectors(open(SRC, encoding='utf-8').read())
+    if drift:
+        print(f'WARNING: {len(drift)} selector(s) exist only in {OUT} and will be lost.')
+        for sel in sorted(drift)[:10]:
+            print('  -', sel)
+        print('         Move them into', SRC, 'before rebuilding.')
+
+print('audit: balanced braces, clean whitespace, no empty rule bodies, no dropped selectors')
 
 open(OUT, 'w', encoding='utf-8').write(out)
 

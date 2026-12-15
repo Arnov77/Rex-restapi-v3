@@ -95,13 +95,18 @@ def main():
         SCRIPT_DIR if os.path.isdir(os.path.join(SCRIPT_DIR, 'js'))
         else os.path.join(SCRIPT_DIR, 'dashboard', 'public')
     )
-    for fn in JS_FILES:
-        path = os.path.join(js_root, fn)
-        if not os.path.exists(path):
-            print(f'Warning: {fn} not found, skipping.')
-            continue
-        with open(path, encoding='utf-8') as f:
-            icons.update(re.findall(r'bi-([a-z][a-z0-9-]*)', f.read()))
+    # Walk every JS file: the old hardcoded list missed new components, which
+    # shipped as empty boxes because the glyph was never added to the subset.
+    scanned_js = 0
+    for root, _, files in os.walk(js_root):
+        for f in files:
+            if not f.endswith('.js'):
+                continue
+            p_js = os.path.join(root, f)
+            with open(p_js, encoding='utf-8') as fh:
+                icons.update(re.findall(r'bi-([a-z][a-z0-9-]*)', fh.read()))
+            scanned_js += 1
+    print(f'scanned {scanned_js} JS file(s)')
     # Explicit HTML files (relative to js_root), with a repo-root fallback
     # so the script works from the repo root and from dashboard/public/.
     html_roots = [

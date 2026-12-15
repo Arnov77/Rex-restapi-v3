@@ -129,22 +129,30 @@ code, pre, .mono { font-family: var(--font-mono); }
   narrow viewports — desktop never sees it because the sidebar is
   always present.
 */
+/* Visible at every width: with the sidebar gone this is the only header, and
+   it carries the notification bell plus the account menu. */
 .topbar-mobile {
-  display: none;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
+  background: var(--bg-1);
+  border-bottom: 1px solid var(--b-1);
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  /* the notification popover overflows this bar */
+  overflow: visible;
+}
+.topbar-mobile .brand { flex: 1; }
+
+@media (min-width: 861px) {
+  .topbar-mobile { padding: 12px 24px; }
+  .topbar-mobile .brand-mark { font-size: 16px; }
+  .topbar-mobile .brand-name { font-size: 14px; }
 }
 
 @media (max-width: 860px) {
-  .topbar-mobile {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    padding: 12px 16px;
-    background: var(--bg-1);
-    border-bottom: 1px solid var(--b-1);
-    position: sticky;
-    top: 0;
-    z-index: 30;
-  }
   .topbar-mobile .brand { flex: 1; }
   .topbar-mobile .brand-mark { font-size: 16px; }
   .topbar-mobile .brand-name { font-size: 14px; }
@@ -1582,3 +1590,31 @@ code, pre, .mono { font-family: var(--font-mono); }
 .del-confirm{background:var(--err);border-color:var(--err);color:#FFF}
 .del-confirm:disabled{opacity:.5}
 .topbar-mobile .brand{flex:1}
+
+/* --- Notification bell (topbar) --------------------------------------- */
+.topbar-right{display:flex;align-items:center;gap:8px}
+.notif{position:relative;display:flex;align-items:center}
+.notif-btn{position:relative;width:34px;height:34px;display:inline-flex;align-items:center;justify-content:center;background:var(--bg-2);border:1px solid var(--b-1);border-radius:var(--r-sm);color:var(--fg-mu);font-size:15px;padding:0;transition:background 120ms ease,color 120ms ease,border-color 120ms ease}
+.notif-btn:hover{background:var(--bg-3);color:var(--fg);border-color:var(--b-2)}
+.notif-btn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.notif-btn.has-unread{color:var(--accent);border-color:var(--accent-soft)}
+.notif-dot{position:absolute;top:6px;right:7px;width:7px;height:7px;border-radius:50%;background:var(--accent);border:1.5px solid var(--bg-2)}
+.notif-pop{position:fixed;top:64px;right:16px;max-height:min(70vh,440px);width:min(340px,calc(100vw - 24px));max-height:min(70vh,440px);overflow-y:auto;background:var(--bg-1);border:1px solid var(--b-2);border-radius:var(--r);box-shadow:0 12px 32px rgba(0,0,0,0.28);z-index:60;display:flex;flex-direction:column}
+/* Phones: the bell sits mid-topbar, so a parent-anchored panel runs off the
+   left edge. Pin it to the viewport instead. */
+@media (max-width:860px){
+  .notif-pop{position:fixed;top:60px;left:12px;right:12px;width:auto;max-height:min(65vh,420px)}
+}
+.notif-head{display:flex;align-items:baseline;justify-content:space-between;gap:10px;padding:12px 14px;border-bottom:1px solid var(--b-1);position:sticky;top:0;background:var(--bg-1);z-index:1}
+.notif-head strong{font-size:13px;font-weight:600;color:var(--fg)}
+.notif-count{font-size:11px;color:var(--fg-dim);font-family:var(--font-mono)}
+.notif-list{display:flex;flex-direction:column}
+.notif-item{padding:11px 14px;border-bottom:1px solid var(--b-1);display:flex;flex-direction:column;gap:4px}
+.notif-item:last-child{border-bottom:0}
+.notif-item-top{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
+.notif-item-title{font-size:12.5px;font-weight:600;color:var(--fg);line-height:1.35}
+.notif-item-date{font-size:10.5px;color:var(--fg-dim);white-space:nowrap;font-family:var(--font-mono)}
+.notif-item-body{font-size:12px;color:var(--fg-mu);line-height:1.5;margin:0}
+.notif-item-more{font-size:11px;color:var(--accent);font-weight:500}
+.notif-foot{padding:10px 14px;border-top:1px solid var(--b-1);font-size:12px;color:var(--accent);text-align:center;text-decoration:none;position:sticky;bottom:0;background:var(--bg-1)}
+.notif-foot:hover{background:var(--bg-2);text-decoration:none}

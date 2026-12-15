@@ -43,6 +43,7 @@
 
 import { createApp, h, ref, computed, onMounted, onBeforeUnmount, watch, defineAsyncComponent } from 'vue';
 import UserMenu from './components/UserMenu.js';
+import NotificationBell from './components/NotificationBell.js';
 import EndpointList from './components/EndpointList.js';
 import TryItModal from './components/TryItModal.js';
 import EndpointBrowser from './components/EndpointBrowser.js';
@@ -240,6 +241,7 @@ const App = {
             h('span', { class: 'topbar-quota-dot' }),
             (auth.state.usage.used ?? 0) + ' / ' + (auth.state.usage.limit ?? 0),
           ]),
+          h(NotificationBell),
           h(UserMenu),
         ]),
       ]);

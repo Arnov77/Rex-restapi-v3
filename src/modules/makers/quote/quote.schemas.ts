@@ -38,18 +38,16 @@ export const QuoteQuery = z.object({
   format: z.enum(['png', 'jpeg', 'webp']).default('png'),
   quality: z.coerce.number().int().min(1).max(100).default(92),
 
-  // --- post metadata, all optional: omit to hide a row --------------------
+  // --- post metadata -------------------------------------------------------
+  // Engagement numbers are NOT input parameters: asking for four counters per
+  // request is a lot of form fields for decoration. They are derived from the
+  // post text instead, so the same request always renders the same card.
   time: z
     .string()
     .trim()
     .max(40)
     .optional()
-    .describe('Waktu post, mis. "0.34 · 16 Des 2026" atau "09.12 · 15 Des 2026".'),
-  replies: z.coerce.number().int().min(0).max(99_999_999).optional()
-    .describe('Jumlah komentar untuk baris aksi.'),
-  reposts: z.coerce.number().int().min(0).max(99_999_999).optional(),
-  likes: z.coerce.number().int().min(0).max(99_999_999).optional(),
-  views: z.coerce.number().int().min(0).max(99_999_999).optional(),
+    .describe('Waktu post, mis. "0.34 · 16 Des 2026". Default: jam sekarang.'),
   showActions: z
     .enum(['true', 'false'])
     .transform((v) => v === 'true')

@@ -60,18 +60,31 @@ function normalise(row) {
  * dashboard can render the bell on first paint without waiting.
  */
 export async function loadChangelog() {
+  let rows = [];
   try {
     const res = await fetch('/api/changelog/?limit=20', {
       headers: { accept: 'application/json' },
     });
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    const json = await res.json();
-    const rows = Array.isArray(json?.data) ? json.data : [];
-    if (!rows.length) return FALLBACK_CHANGELOG;
-    return rows.map(normalise);
+    if (res.ok) {
+      const json = await res.json();
+      rows = Array.isArray(json?.data) ? json.data : [];
+    }
   } catch {
-    return FALLBACK_CHANGELOG;
+    /* offline or endpoint down — bundled entries below still render */
   }
+
+  const live = rows.map(normalise);
+
+  // Merge, don't replace. Bundled entries are history that was never migrated
+  // into the table; dropping them the moment the DB has one row would make
+  // older releases vanish. An API row with the same title supersedes the
+  // bundled copy, so editing a note from /admin still wins.
+  const liveTitles = new Set(live.map((e) => e.title.toLowerCase().trim()));
+  const kept = FALLBACK_CHANGELOG.filter(
+    (e) => !liveTitles.has(e.title.toLowerCase().trim()) && !live.some((l) => l.id === e.id),
+  );
+
+  return [...live, ...kept];
 }
 
 /** Newest id, used as the "seen" marker by the modal and the bell. */

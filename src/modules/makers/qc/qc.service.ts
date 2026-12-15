@@ -1,11 +1,11 @@
 import { createHash } from 'node:crypto';
 import sharp from 'sharp';
-import { withPage } from '@shared/browser/browserManager.js';
+import { loadImage } from '@napi-rs/canvas';
 import { Internal } from '@shared/errors.js';
 import { LruCache } from '@shared/utils/lruCache.js';
 import { assertPublicUrl } from '@shared/utils/ssrfGuard.js';
 import type { QcQuery } from './qc.schemas.js';
-import { renderQcHtml } from './qc.template.js';
+import { renderQcCanvas } from './qc.canvas.js';
 
 export interface QcResult {
   buffer: Buffer;
@@ -57,27 +57,44 @@ export async function generate(opts: QcQuery, { signal }: QcGenerateOptions = {}
   return promise;
 }
 
+const MAX_AVATAR_BYTES = 4 * 1024 * 1024;
+
+/** Download an avatar once; canvas draws from the buffer. */
+async function fetchAvatar(url: string, signal?: AbortSignal): Promise<Buffer | null> {
+  try {
+    const timeout = AbortSignal.timeout(8_000);
+    const composed = signal ? AbortSignal.any([signal, timeout]) : timeout;
+    const res = await fetch(url, { signal: composed, headers: { accept: 'image/*' } });
+    if (!res.ok) return null;
+    const type = res.headers.get('content-type') ?? '';
+    if (!type.startsWith('image/')) return null;
+    const buf = Buffer.from(await res.arrayBuffer());
+    return buf.length > 0 && buf.length <= MAX_AVATAR_BYTES ? buf : null;
+  } catch {
+    // A bad avatar must not fail the whole render — fall back to the silhouette.
+    return null;
+  }
+}
+
 async function renderOnce(opts: QcQuery, signal?: AbortSignal): Promise<QcResult> {
-  const html = renderQcHtml(opts);
+  // Avatar is fetched here rather than by a browser: one HTTP request, then the
+  // decoded image is drawn straight into the canvas.
+  const avatar = opts.avatar ? await fetchAvatar(opts.avatar, signal) : null;
 
-  const png = await withPage(
-    async (page) => {
-      await page.setContent(html, { waitUntil: 'load', timeout: 15_000 });
-      await page
-        .waitForFunction("document.documentElement.dataset['ready'] === '1'", undefined, { timeout: 5_000 })
-        .catch(() => {});
-
-      const el = await page.$('#canvas');
-      if (!el) throw Internal('QC canvas element not found');
-
-      return el.screenshot({ type: 'png', omitBackground: true });
+  const { png } = renderQcCanvas(
+    {
+      text: opts.text,
+      name: opts.name,
+      avatar,
+      theme: opts.theme,
+      time: opts.time,
     },
-    { viewport: { width: 512, height: 512 }, deviceScaleFactor: 2, signal },
+    avatar ? await loadImage(avatar) : null,
   );
 
-  if (!png || png.length === 0) throw Internal('QC produced empty buffer');
+  if (!png.length) throw Internal('QC produced empty buffer');
 
-  let buffer: Buffer = Buffer.isBuffer(png) ? png : Buffer.from(png);
+  let buffer: Buffer = png;
 
   // Selalu resize ke 512x512 dengan contain + transparent bg
   // supaya cocok sebagai WA sticker

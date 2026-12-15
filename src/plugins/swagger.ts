@@ -2,6 +2,24 @@ import fp from 'fastify-plugin';
 import swagger from '@fastify/swagger';
 import swaggerUi from '@fastify/swagger-ui';
 import { jsonSchemaTransform } from 'fastify-type-provider-zod';
+import { mlbbDex } from '@shared/utils/mlbbdex.js';
+import { MINECRAFT_ICONS } from '../modules/makers/achievement/achievement.schemas.js';
+
+/** Item names for the MLBB multiselect. Fetched once at boot, then cached. */
+let mlbbItemNamesCache: string[] = [];
+
+function mlbbItemNames(): string[] {
+  return mlbbItemNamesCache;
+}
+
+async function warmMlbbItems(): Promise<void> {
+  try {
+    const items = await mlbbDex.listItems();
+    mlbbItemNamesCache = items.map((i) => i.name);
+  } catch {
+    /* offline / upstream down: the field stays a free-text input */
+  }
+}
 
 /**
  * Swagger / OpenAPI auto-generation. Routes only need to declare their
@@ -9,6 +27,8 @@ import { jsonSchemaTransform } from 'fastify-type-provider-zod';
  */
 export default fp(
   async (app) => {
+    void warmMlbbItems();
+
     await app.register(swagger, {
       openapi: {
         openapi: '3.1.0',
@@ -38,7 +58,8 @@ export default fp(
           { name: 'ai', description: 'AI-powered endpoints: chat, image generation, speech-to-text.' },
           { name: 'maker', description: 'Generate images: quote cards, captions, stickers, and similar.' },
           { name: 'tools', description: 'Web utilities: screenshots, OCR, translation, QR codes, background removal, and more.' },
-          { name: 'search', description: 'Search manga and Pinterest.' },
+          { name: 'spotify', description: 'Spotify catalog: artists, tracks, albums, playlists, podcasts.' },
+          { name: 'search', description: 'Search manga, Pinterest, and song lyrics.' },
           { name: 'shortlink', description: 'Create and manage short URLs.' },
           { name: 'games', description: 'Trivia and word-game endpoints (Indonesian-language content).' },
           { name: 'fun', description: 'Novelty endpoints (Indonesian-language content).' },
@@ -51,6 +72,60 @@ export default fp(
 
       transform: (args) => {
         const transformed = jsonSchemaTransform(args);
+
+        // ── Enum display labels ────────────────────────────────────────────────
+        // Some enum values are stable API contracts (template ids) but read
+        // badly in a dropdown. `x-enumNames` carries the human label; the
+        // dashboard renders it and still submits the real value.
+        if (args.url.includes('/mlbb-card')) {
+          const LABELS: Record<string, string[]> = {
+            template: ['Template 1', 'Template 2', 'Template 3'],
+            medal: ['MVP', 'MVP (Kalah)', 'Emas', 'Perak', 'Perunggu', 'Tanpa Medal'],
+            mode: ['Ranked', 'Classic'],
+          };
+          const params = (transformed.schema as { querystring?: { properties?: Record<string, any> } })
+            ?.querystring?.properties;
+          if (params) {
+            for (const [key, names] of Object.entries(LABELS)) {
+              const field = params[key];
+              if (field?.enum) field['x-enumNames'] = names;
+            }
+
+            // `items` is a comma list in the API. Exposing it as an enum of item
+            // names plus the multiselect flag makes the dashboard render
+            // checkboxes instead of a free-text box.
+            const itemsField = params['items'];
+            if (itemsField) {
+              const names = mlbbItemNames();
+              if (names.length) {
+                itemsField.enum = names;
+                itemsField['x-enum-multiple'] = true;
+                itemsField['x-enum-maxItems'] = 6;
+                itemsField['x-enumNames'] = names;
+                itemsField.description =
+                  'Pilih hingga 6 item (opsional). Nilai dikirim sebagai daftar dipisah koma.';
+              }
+            }
+          }
+        }
+
+        // ── Minecraft icon dropdown ────────────────────────────────────────────
+        // `icon` accepts a name or an id; listing the names as an enum makes the
+        // dashboard render a dropdown. Unknown values still resolve to Diamond.
+        {
+          const qs = (transformed.schema as { querystring?: { properties?: Record<string, any> } })
+            ?.querystring?.properties;
+          const iconField = qs?.['icon'];
+          if (iconField) {
+            const names = Object.keys(MINECRAFT_ICONS).map((k) =>
+              k.replace(/\b\w/g, (c) => c.toUpperCase()),
+            );
+            iconField.enum = names;
+            iconField['x-enumNames'] = names;
+            iconField.description =
+              'Nama ikon Minecraft (Stone, Diamond, Pig, ...). Nama lama yang tidak dikenal otomatis memakai Diamond.';
+          }
+        }
 
         // ── Auto multipart/form-data injection ──────────────────────────────────
         // Tambah route baru di sini tanpa perlu blok if terpisah.

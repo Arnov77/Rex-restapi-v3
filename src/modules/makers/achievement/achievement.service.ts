@@ -2,10 +2,11 @@ import { createHash } from 'node:crypto';
 import sharp from 'sharp';
 import minecraftItems, { type MinecraftItem } from 'minecraft-icon-items';
 import { withPage } from '@shared/browser/browserManager.js';
-import { Internal } from '@shared/errors.js';
+import { AppError, Internal } from '@shared/errors.js';
 import { LruCache } from '@shared/utils/lruCache.js';
 import type { AchievementQuery } from './achievement.schemas.js';
 import { renderAchievementHtml } from './achievement.template.js';
+import { MINECRAFT_ICONS, resolveIconId } from './achievement.schemas.js';
 
 export interface AchievementResult {
   buffer: Buffer;
@@ -187,20 +188,76 @@ export async function generate(
   return promise;
 }
 
+/**
+ * skinmc.net renders the vanilla Minecraft achievement toast itself, which is
+ * both faster and pixel-identical to the game. Their output is 320x64, so we
+ * upscale with nearest-neighbour (pixel art: no blur) before encoding.
+ *
+ * Falls back to the local Chromium renderer when the upstream is unreachable or
+ * rejects the request, so the endpoint never hard-fails on someone else's outage.
+ */
+async function renderViaSkinmc(opts: AchievementQuery, iconId: number): Promise<Buffer | null> {
+  const line1 = encodeURIComponent(opts.title.trim());
+  const line2 = encodeURIComponent(opts.text.trim());
+  const url = `https://skinmc.net/achievement/${iconId}/${line1}/${line2}`;
+
+  try {
+    const res = await fetch(url, {
+      signal: AbortSignal.timeout(8_000),
+      headers: { accept: 'image/png', 'user-agent': 'RexAPI/3.0' },
+    });
+    if (!res.ok) return null;
+    const type = (res.headers.get('content-type') ?? '').toLowerCase();
+    if (!type.startsWith('image/')) return null;
+    const raw = Buffer.from(await res.arrayBuffer());
+    if (raw.length < 512) return null;
+    return raw;
+  } catch {
+    return null;
+  }
+}
+
+/** Upscale the 320x64 toast to the requested scale and encode it. */
+async function finishBuffer(raw: Buffer, opts: AchievementQuery): Promise<Buffer> {
+  const scale = Math.max(1, Math.min(4, opts.scale ?? 3));
+  let img = sharp(raw);
+  if (scale > 1) {
+    const meta = await img.metadata();
+    img = sharp(raw).resize({
+      width: (meta.width ?? 320) * scale,
+      height: (meta.height ?? 64) * scale,
+      kernel: 'nearest',
+    });
+  }
+
+  if (opts.format === 'jpeg') {
+    return img.flatten({ background: '#111111' }).jpeg({ quality: opts.quality }).toBuffer();
+  }
+  if (opts.format === 'webp') {
+    return img.webp({ quality: opts.quality, effort: 3 }).toBuffer();
+  }
+  return img.png().toBuffer();
+}
+
 async function renderOnce(opts: AchievementQuery): Promise<AchievementResult> {
+  // Unknown or legacy icon names fall back to diamond rather than failing: bots
+  // and older clients send names we no longer map (e.g. netherite_sword).
+  const iconId = resolveIconId(opts.icon) ?? MINECRAFT_ICONS.diamond!;
+
+  // Fast path: upstream toast.
+  const raw = await renderViaSkinmc(opts, iconId);
+  if (raw) {
+    const out = await finishBuffer(raw, opts);
+    return { buffer: out, mimeType: MIME[opts.format], format: opts.format };
+  }
+
+  // Slow fallback: local Chromium render.
   const html = await renderAchievementHtmlDoc(opts);
-  // Square 900×900 canvas (the card sits centred inside it — see
-  // achievement.template.ts). A forced full-page clip keeps the output
-  // dimensions deterministic regardless of how Chromium lays out the inline
-  // SVG, and the square aspect lets WhatsApp-square-crop to ~512px without
-  // shrinking the card to an illegible sliver.
   const SIDE = 900;
 
   const png = await withPage(
     async (page) => {
       await page.setContent(html, { waitUntil: 'load', timeout: 15_000 });
-      // Wait for the embedded Minecraft font to be ready before measuring,
-      // matching the smeme/brat convention.
       await page
         .waitForFunction("document.documentElement.dataset['ready'] === '1'", undefined, { timeout: 5_000 })
         .catch(() => {});

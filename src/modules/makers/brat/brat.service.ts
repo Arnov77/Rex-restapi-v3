@@ -1,4 +1,8 @@
-import { createHash } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
+import { spawn } from 'node:child_process';
+import { readFile, unlink } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import gifenc from 'gifenc';
 const { GIFEncoder, quantize, applyPalette } = gifenc;
 import { PNG } from 'pngjs';
@@ -7,13 +11,13 @@ import { withPage } from '@shared/browser/browserManager.js';
 import { assertPublicUrl } from '@shared/utils/ssrfGuard.js';
 import { Internal } from '@shared/errors.js';
 import { LruCache } from '@shared/utils/lruCache.js';
-import { renderBratHtml } from './brat.template.js';
-import type { BratQuery } from './brat.schemas.js';
+import { renderBratHtml, renderBratV2Html } from './brat.template.js';
+import type { BratQuery, BratV2Query } from './brat.schemas.js';
 
 export interface BratResult {
   buffer: Buffer;
-  mimeType: 'image/png' | 'image/jpeg' | 'image/gif' | 'image/webp';
-  format: 'png' | 'jpeg' | 'gif' | 'webp';
+  mimeType: 'image/png' | 'image/jpeg' | 'image/gif' | 'image/webp' | 'video/mp4';
+  format: 'png' | 'jpeg' | 'gif' | 'webp' | 'mp4';
 }
 
 export interface GenerateOptions {
@@ -26,6 +30,7 @@ const MIME = {
   jpeg: 'image/jpeg',
   gif: 'image/gif',
   webp: 'image/webp',
+  mp4: 'video/mp4',
 } as const;
 
 /**
@@ -54,12 +59,12 @@ const CACHE_TTL_MS = 30 * 60 * 1000; // 30 min
 const cache = new LruCache<string, BratResult>({ max: CACHE_MAX, ttlMs: CACHE_TTL_MS });
 const inflight = new Map<string, Promise<BratResult>>();
 
-function cacheKey(opts: BratQuery): string {
+function cacheKey(prefix: string, opts: object): string {
   // JSON.stringify with sorted keys → stable hash regardless of query order.
   const sorted = Object.fromEntries(
     Object.entries(opts).sort(([a], [b]) => a.localeCompare(b)),
   );
-  return createHash('sha1').update(JSON.stringify(sorted)).digest('hex');
+  return createHash('sha1').update(`${prefix}:${JSON.stringify(sorted)}`).digest('hex');
 }
 
 export async function generate(opts: BratQuery, { signal }: GenerateOptions = {}): Promise<BratResult> {
@@ -67,7 +72,7 @@ export async function generate(opts: BratQuery, { signal }: GenerateOptions = {}
   // a blocked URL must never reach Playwright.
   if (opts.bgImage) await assertPublicUrl(opts.bgImage);
 
-  const key = cacheKey(opts);
+  const key = cacheKey('v1', opts);
   const cached = cache.get(key);
   if (cached) return cached;
 
@@ -88,15 +93,164 @@ export async function generate(opts: BratQuery, { signal }: GenerateOptions = {}
   return promise;
 }
 
+export async function generateV2(
+  opts: BratV2Query,
+  { signal }: GenerateOptions = {},
+): Promise<BratResult> {
+  if (opts.bgImage) await assertPublicUrl(opts.bgImage);
+
+  const key = cacheKey('v2', opts);
+  const cached = cache.get(key);
+  if (cached) return cached;
+
+  const existing = inflight.get(key);
+  if (existing) return existing;
+
+  const promise = renderV2Video(opts, signal)
+    .then((result) => {
+      cache.set(key, result);
+      return result;
+    })
+    .finally(() => {
+      inflight.delete(key);
+    });
+  inflight.set(key, promise);
+  return promise;
+}
+
+async function renderV2Video(opts: BratV2Query, signal?: AbortSignal): Promise<BratResult> {
+  const frames = await captureV2Frames(opts, signal);
+  const buffer = await encodeMp4(frames, opts.fps, opts.holdMs, signal);
+  if (!buffer || buffer.length === 0) throw Internal('Brat v2 produced an empty video buffer');
+  return { buffer, mimeType: MIME.mp4, format: 'mp4' };
+}
+
+async function captureV2Frames(opts: BratV2Query, signal?: AbortSignal): Promise<Buffer[]> {
+  return withPage(
+    async (page) => {
+      const html = renderBratV2Html(opts);
+      await page.setContent(html, { waitUntil: 'load', timeout: 15_000 });
+      // The page embeds a large emoji font, so give the inline script real time
+      // to define __setTime before the frame loop calls it.
+      await page
+        .waitForFunction(
+          "document.documentElement.dataset['ready'] === '1' && typeof globalThis.__setTime === 'function'",
+          undefined,
+          { timeout: 15_000 },
+        )
+        .catch(() => {});
+
+      const animEndMs: number = await page.evaluate(
+        () => (globalThis as any).__animEndMs ?? 1200,
+      );
+      const stepMs = 1000 / opts.fps;
+      const frameCount = Math.ceil(animEndMs / stepMs) + 1;
+
+      const frames: Buffer[] = [];
+      for (let i = 0; i < frameCount; i++) {
+        if (signal?.aborted) throw new Error('Aborted');
+        const t = Math.min(i * stepMs, animEndMs);
+        await page.evaluate((ms: number) => {
+          (globalThis as any).__setTime(ms);
+        }, t);
+        const png = await page.screenshot({ type: 'png', omitBackground: false });
+        if (!png || png.length === 0) throw Internal('Brat v2 frame produced empty buffer');
+        frames.push(png);
+      }
+      return frames;
+    },
+    { viewport: { width: opts.width, height: opts.height }, signal },
+  );
+}
+
+async function encodeMp4(
+  frames: Buffer[],
+  fps: number,
+  holdMs: number,
+  signal?: AbortSignal,
+): Promise<Buffer> {
+  // Write to a temp file so `-movflags +faststart` can relocate the moov atom
+  // (FFmpeg cannot run faststart on a non-seekable pipe:1 stdout).
+  const outPath = join(tmpdir(), `bratv2-${randomUUID()}.mp4`);
+  const holdSec = (holdMs / 1000).toFixed(3);
+
+  try {
+    await new Promise<void>((resolve, reject) => {
+      const args = [
+        '-y',
+        '-f', 'image2pipe',
+        '-vcodec', 'png',
+        '-framerate', String(fps),
+        '-i', 'pipe:0',
+        '-vf', `tpad=stop_mode=clone:stop_duration=${holdSec},scale=trunc(iw/2)*2:trunc(ih/2)*2`,
+        '-c:v', 'libx264',
+        '-preset', 'veryfast',
+        '-crf', '20',
+        '-pix_fmt', 'yuv420p',
+        '-movflags', '+faststart',
+        outPath,
+      ];
+
+      const proc = spawn('ffmpeg', args, { stdio: ['pipe', 'ignore', 'pipe'] });
+      let stderr = '';
+      proc.stderr.on('data', (chunk: Buffer) => {
+        stderr += chunk.toString();
+      });
+
+      const onAbort = () => {
+        proc.kill('SIGKILL');
+        reject(new Error('Aborted'));
+      };
+      if (signal) {
+        if (signal.aborted) return onAbort();
+        signal.addEventListener('abort', onAbort, { once: true });
+      }
+
+      proc.on('error', (err) => {
+        signal?.removeEventListener('abort', onAbort);
+        reject(err);
+      });
+
+      proc.on('close', (code) => {
+        signal?.removeEventListener('abort', onAbort);
+        if (code === 0) resolve();
+        else reject(Internal(`ffmpeg exited with code ${code}: ${stderr.slice(-500)}`));
+      });
+
+      (async () => {
+        try {
+          for (const frame of frames) {
+            if (!proc.stdin.write(frame)) {
+              await new Promise<void>((res) => proc.stdin.once('drain', res));
+            }
+          }
+          proc.stdin.end();
+        } catch (err) {
+          proc.kill('SIGKILL');
+          reject(err);
+        }
+      })();
+    });
+
+    return await readFile(outPath);
+  } finally {
+    await unlink(outPath).catch(() => {});
+  }
+}
+
 async function generateStill(opts: BratQuery, signal?: AbortSignal): Promise<BratResult> {
   const html = renderBratHtml(opts);
   const buffer = await withPage(
     async (page) => {
       await page.setContent(html, { waitUntil: 'load', timeout: 15_000 });
+      // The page embeds a large emoji font, so give the inline script real time
+      // to define __setTime before the frame loop calls it.
       await page
-        .waitForFunction("document.documentElement.dataset['ready'] === '1'", undefined, {
-          timeout: 2_000,
-        })
+        .waitForFunction(
+          "document.documentElement.dataset['ready'] === '1' && typeof globalThis.__setTime === 'function'",
+          undefined,
+          { timeout: 15_000 },
+        )
         .catch(() => {});
       // Playwright's page.screenshot only does png/jpeg. For still webp we
       // grab a PNG and re-encode via sharp — fast since libwebp is native.
@@ -128,10 +282,14 @@ async function captureFrames(opts: BratQuery, signal?: AbortSignal): Promise<Buf
     async (page) => {
       const html = renderBratHtml(opts);
       await page.setContent(html, { waitUntil: 'load', timeout: 15_000 });
+      // The page embeds a large emoji font, so give the inline script real time
+      // to define __setTime before the frame loop calls it.
       await page
-        .waitForFunction("document.documentElement.dataset['ready'] === '1'", undefined, {
-          timeout: 2_000,
-        })
+        .waitForFunction(
+          "document.documentElement.dataset['ready'] === '1' && typeof globalThis.__setTime === 'function'",
+          undefined,
+          { timeout: 15_000 },
+        )
         .catch(() => {});
 
       const frames: Buffer[] = [];
@@ -195,5 +353,4 @@ async function encodeWebp(
     .toBuffer();
 }
 
-export const bratService = { generate, cache };
-
+export const bratService = { generate, generateV2, cache };

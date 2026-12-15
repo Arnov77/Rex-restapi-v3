@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
+import { EMOJI_FAMILY, emojiFontFace } from '../_fonts/emoji-font.js';
 
 export interface MiqTemplateOptions {
   text: string;
@@ -75,6 +76,7 @@ export function renderMiqHtml(opts: MiqTemplateOptions): string {
 <meta charset="utf-8"/>
 <style>
   ${FONT_FACES}
+  ${emojiFontFace()}
 
   *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
@@ -86,7 +88,7 @@ export function renderMiqHtml(opts: MiqTemplateOptions): string {
   }
 
   body {
-    font-family: "Lora", Georgia, serif;
+    font-family: "Lora", Georgia, ${EMOJI_FAMILY}, serif;
     -webkit-font-smoothing: antialiased;
     text-rendering: geometricPrecision;
     color: #fff;
@@ -170,7 +172,7 @@ export function renderMiqHtml(opts: MiqTemplateOptions): string {
     color: #fff;
     letter-spacing: 8px;
     margin-bottom: 12px;
-    font-family: Georgia, serif;
+    font-family: Georgia, ${EMOJI_FAMILY}, serif;
   }
 
   /* ── Quote text ── */

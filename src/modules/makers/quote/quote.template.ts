@@ -1,3 +1,4 @@
+import { EMOJI_FAMILY, emojiFontFace } from '../_fonts/emoji-font.js';
 /**
  * Twitter-style quote card HTML template.
  *
@@ -57,13 +58,13 @@ const VERIFIED_BADGE = `
 
 export function renderQuoteHtml(opts: QuoteTemplateOptions): string {
   const t = THEMES[opts.theme];
-  const fontStack = FONTS[opts.font];
+  const fontStack = FONTS[opts.font] + `,${EMOJI_FAMILY}`;
   const avatar = opts.avatar ?? initialAvatar(opts.name, opts.accent);
   // Preserve line breaks the user typed; CSS `white-space: pre-wrap` handles it.
   const safeText = esc(opts.text);
 
   return `<!doctype html>
-<html><head><meta charset="utf-8"><style>
+<html><head><meta charset="utf-8"><style>${emojiFontFace()}
   html,body{margin:0;padding:0;background:transparent;}
   body{padding:24px;font-family:${fontStack};-webkit-font-smoothing:antialiased;}
   #card{

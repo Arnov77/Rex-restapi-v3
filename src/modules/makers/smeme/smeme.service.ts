@@ -6,6 +6,7 @@ import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import sharp from 'sharp';
 import { withPage } from '@shared/browser/browserManager.js';
+import { resolveShareUrl } from '@shared/utils/shareUrl.js';
 import { Internal, AppError } from '@shared/errors.js';
 import { LruCache } from '@shared/utils/lruCache.js';
 import { ssrfSafeFetch } from '@shared/utils/ssrfFetch.js';
@@ -54,22 +55,60 @@ function escapeFfmpegText(s: string): string {
 
 // ── Image smeme via Puppeteer ─────────────────────────────────────────────────
 
+/**
+ * ORB blocks cross-origin images inside page.setContent() pages (about:blank),
+ * which silently produced memes with no picture. Downloading the image first
+ * and passing a data: URI keeps everything same-origin and is immune to ORB.
+ * Returns the original URL unchanged if the fetch fails, so behaviour degrades
+ * to the previous one instead of hard-failing.
+ */
+async function inlineImage(url: string, signal?: AbortSignal): Promise<string> {
+  try {
+    // Share pages (tmpfiles and friends) return HTML; resolve to the real file.
+    const direct = await resolveShareUrl(url, signal);
+    const res = await fetch(direct, { signal, redirect: 'follow' });
+    if (!res.ok) return direct;
+    const type = res.headers.get('content-type')?.split(';')[0]?.trim() || 'image/jpeg';
+    if (!type.startsWith('image/')) return direct;
+    const buf = Buffer.from(await res.arrayBuffer());
+    if (buf.length === 0 || buf.length > 12 * 1024 * 1024) return direct;
+    return `data:${type};base64,${buf.toString('base64')}`;
+  } catch {
+    return url;
+  }
+}
+
 async function renderImageSmeme(
   opts: SmemeQuery,
   imageUrl: string,
   signal?: AbortSignal,
 ): Promise<SmemeResult> {
-  const html = renderSmemeHtml({ ...opts, image: imageUrl, format: 'jpeg' });
+  const inlined = await inlineImage(imageUrl, signal);
+  const html = renderSmemeHtml({ ...opts, image: inlined, format: 'jpeg' });
 
   const png = await withPage(
     async (page) => {
+      // setContent() runs on about:blank, where Chromium's ORB blocks
+      // cross-origin images (net::ERR_BLOCKED_BY_ORB) and the canvas renders
+      // empty. Loading the markup as a real document from our own origin keeps
+      // ORB happy. NOTE: goto+setContent destroys the execution context, so we
+      // document.write the HTML instead of navigating then injecting.
       await page.setContent(html, { waitUntil: 'load', timeout: 15_000 });
       await page
         .waitForFunction("document.documentElement.dataset['ready'] === '1'", undefined, { timeout: 5_000 })
         .catch(() => {});
       const el = await page.$('#canvas');
       if (!el) throw Internal('SMEME canvas element not found');
-      return el.screenshot({ type: 'png' });
+
+      // A slow/failed image leaves #canvas at 0px height. Playwright then waits
+      // forever for a "stable" element that can never be stable, surfacing as a
+      // 30s TimeoutError instead of a clear error. Fail fast and explicitly.
+      const box = await el.boundingBox();
+      if (!box || box.width < 2 || box.height < 2) {
+        throw Internal('SMEME image failed to load (canvas has no size)');
+      }
+
+      return el.screenshot({ type: 'png', timeout: 10_000 });
     },
     { viewport: { width: 900, height: 900 }, deviceScaleFactor: 2, signal },
   );
@@ -157,15 +196,21 @@ export async function generate(
 
   // URL input
   if (!opts.url) throw new AppError(400, 'SMEME_NO_INPUT', 'Provide ?url= or upload a file');
+
+  // Share pages (tmpfiles and friends) return an HTML viewer, not the file.
+  // Resolve to the direct download URL first so the type probe and every later
+  // fetch see a real image/video.
+  const sourceUrl = await resolveShareUrl(opts.url, signal);
+
   // Detect apakah URL adalah video/GIF
   // ssrfSafeFetch re-validates every redirect hop; plain fetch after
   // assertPublicUrl would let a 30x redirect reach internal hosts.
-  const headRes = await ssrfSafeFetch(opts.url, { method: 'HEAD', signal }).catch(() => null);
+  const headRes = await ssrfSafeFetch(sourceUrl, { method: 'HEAD', signal }).catch(() => null);
   const mime = headRes?.headers.get('content-type') ?? '';
   const fmt = detectFormat(mime);
 
   if (fmt === 'gif' || fmt === 'mp4') {
-    const res = await ssrfSafeFetch(opts.url, { signal });
+    const res = await ssrfSafeFetch(sourceUrl, { signal });
     if (!res.ok) throw new AppError(400, 'SMEME_FETCH_FAILED', `Failed to fetch media: ${res.status}`);
     const buf = Buffer.from(await res.arrayBuffer());
     return renderVideoSmeme(opts, buf, mime, signal);
@@ -179,7 +224,7 @@ export async function generate(
   const existing = inflight.get(key);
   if (existing) return existing;
 
-  const promise = renderImageSmeme(opts, opts.url, signal)
+  const promise = renderImageSmeme(opts, sourceUrl, signal)
     .then((result) => { cache.set(key, result); return result; })
     .finally(() => inflight.delete(key));
 

@@ -28,7 +28,7 @@ export interface TiktokResult {
   media: Array<{ type: 'video' | 'audio' | 'image'; url: string; quality?: string }>;
 }
 
-const APIFY_ACTOR = 'clockworks~tiktok-video-scraper';
+const APIFY_ACTOR = 'clockworks~tiktok-scraper';
 
 type TiktokMeta = Pick<TiktokResult, 'title' | 'author' | 'thumbnail' | 'duration'>;
 

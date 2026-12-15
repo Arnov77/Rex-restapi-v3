@@ -1,3 +1,5 @@
+import { EMOJI_FAMILY, emojiFontFace } from '../_fonts/emoji-font.js';
+
 export interface QcTemplateOptions {
   text: string;
   name: string;
@@ -47,6 +49,7 @@ function defaultAvatar(theme: 'dark' | 'light'): string {
 
 export function renderQcHtml(opts: QcTemplateOptions): string {
   const t = THEMES[opts.theme];
+  const emojiFace = emojiFontFace();
 
   const avatar = opts.avatar
     ? `<img class="avatar" src="${esc(opts.avatar)}" alt="avatar"/>`
@@ -57,6 +60,7 @@ export function renderQcHtml(opts: QcTemplateOptions): string {
 <head>
 <meta charset="utf-8"/>
 <style>
+  ${emojiFace}
   html, body {
     margin: 0;
     padding: 0;
@@ -64,7 +68,7 @@ export function renderQcHtml(opts: QcTemplateOptions): string {
   }
 
   body {
-    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, Helvetica, Arial, ${EMOJI_FAMILY}, sans-serif;
     -webkit-font-smoothing: antialiased;
     text-rendering: geometricPrecision;
   }

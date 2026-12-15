@@ -53,6 +53,57 @@ export default {
       const s = props.schema || {};
 
       if (Array.isArray(s.enum)) {
+        // `x-enum-multiple` turns the select into a multi-pick list. The value
+        // leaves as a comma-separated string, which is what the API expects for
+        // list-ish fields such as MLBB card items.
+        const multiple = s['x-enum-multiple'] === true;
+        const labelOf = (v, i) => String(s['x-enumNames']?.[i] ?? v);
+
+        if (multiple) {
+          const selected = String(props.modelValue ?? '')
+            .split(',')
+            .map((v) => v.trim())
+            .filter(Boolean);
+
+          // The API accepts at most `x-enum-maxItems` entries (MLBB items = 6).
+          const maxItems = Number(s['x-enum-maxItems'] ?? 0) || Infinity;
+
+          const toggle = (value) => {
+            if (!selected.includes(value) && selected.length >= maxItems) return;
+            const next = selected.includes(value)
+              ? selected.filter((v) => v !== value)
+              : [...selected, value];
+            set(next.join(','));
+          };
+
+          return h('div', { class: 'multiselect' }, [
+            h('div', { class: 'multiselect-summary' }, selected.length
+              ? `${selected.length}${maxItems !== Infinity ? '/' + maxItems : ''} dipilih: ${selected.join(', ')}`
+              : `— belum ada yang dipilih${maxItems !== Infinity ? ` (maks ${maxItems})` : ''} —`),
+            h('div', { class: 'multiselect-list' },
+              s.enum.map((v, i) => h('label', {
+                class: 'multiselect-option',
+                title: labelOf(v, i),
+              }, [
+                h('input', {
+                  type: 'checkbox',
+                  checked: selected.includes(v),
+                  disabled: !selected.includes(v) && selected.length >= maxItems,
+                  onChange: () => toggle(v),
+                }),
+                h('span', labelOf(v, i)),
+              ])),
+            ),
+            selected.length
+              ? h('button', {
+                  type: 'button',
+                  class: 'multiselect-clear',
+                  onClick: () => set(''),
+                }, 'Kosongkan')
+              : null,
+          ]);
+        }
+
         return h('select', {
           class: 'select',
           value: props.modelValue ?? '',
@@ -60,7 +111,9 @@ export default {
         }, [
           // Allow "no selection" so we don't force a value when optional.
           !props.required && h('option', { value: '' }, '— optional —'),
-          ...s.enum.map((v) => h('option', { value: v }, String(v))),
+          // `x-enumNames` lets the API supply friendly labels ("Template 1")
+          // while the underlying value stays the real id ("t1_guinevere").
+          ...s.enum.map((v, i) => h('option', { value: v }, labelOf(v, i))),
         ]);
       }
 

@@ -53,6 +53,8 @@ import lqRoutes from './modules/makers/lq/lq.routes.js';
 import vcRoutes from './modules/makers/vc/vc.routes.js';
 import achievementRoutes from './modules/makers/achievement/achievement.routes.js';
 import captionRoutes from './modules/makers/caption/caption.routes.js';
+import spotifyMetaRoutes from './modules/spotify/spotify.routes.js';
+import mlbbCardRoutes from './modules/makers/mlbbcard/mlbbcard.routes.js';
 import fakeffRoutes from './modules/makers/fakeff/fakeff.routes.js';
 
 //=======[AI]=======
@@ -82,6 +84,7 @@ import deezLoadRoutes from './modules/downloaders/deezload/deezload.routes.js';
 //======[SEARCH]======
 import pinSearch from './modules/search/pinterest/pinterest.routes.js';
 import mangaRoutes from './modules/search/manga/manga.routes.js';
+import lyricsRoutes from './modules/search/lyrics/lyrics.routes.js';
 
 //=======[GAMES]=======
 import asahotakRoutes from './modules/games/asahotak/asahotak.routes.js';
@@ -261,6 +264,10 @@ export async function buildApp(opts: BuildOpts = {}): Promise<FastifyInstance> {
   await app.register(achievementRoutes, { prefix: '/api/maker/achievement' });
   await app.register(vcRoutes, { prefix: '/api/maker/vc' });
   await app.register(captionRoutes, { prefix: '/api/maker/caption' });
+
+  //=======[SPOTIFY METADATA]=======
+  await app.register(spotifyMetaRoutes, { prefix: '/api/spotify' });
+  await app.register(mlbbCardRoutes, { prefix: '/api/maker/mlbb-card' });
   await app.register(fakeffRoutes, { prefix: '/api/maker/fakeff' });
   
   //=======[AI]======
@@ -290,6 +297,7 @@ export async function buildApp(opts: BuildOpts = {}): Promise<FastifyInstance> {
   //======[SEARCH]=====
   await app.register(pinSearch, { prefix: '/api/search/pinterest' });
   await app.register(mangaRoutes, { prefix: '/api/search/manga' });
+  await app.register(lyricsRoutes, { prefix: '/api/search/lyrics' });
 
   //========[GAMES]=======
   await app.register(asahotakRoutes, { prefix: '/api/games/asahotak' });

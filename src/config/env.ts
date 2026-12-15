@@ -50,9 +50,9 @@ const schema = z.object({
   TRUSTED_PROXIES: z.string().default('loopback,linklocal,uniquelocal'),
 
   // Default daily quota for anon (no API key) requests, per IP.
-  ANON_DAILY_QUOTA: z.coerce.number().int().nonnegative().default(100),
+  ANON_DAILY_QUOTA: z.coerce.number().int().nonnegative().default(25),
   // Default daily quota for normal user keys (override per-key in DB).
-  USER_DAILY_QUOTA: z.coerce.number().int().nonnegative().default(1000),
+  USER_DAILY_QUOTA: z.coerce.number().int().nonnegative().default(500),
 
   // ── Auth hot-path cache (in-process) ─────────────────────────────────────
   // How long (seconds) a validated API-key record is memoised so repeat

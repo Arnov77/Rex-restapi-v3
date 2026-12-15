@@ -36,3 +36,7 @@ __pycache__/
 *.pyc
 *.bak
 .backup-ui/
+
+# Core dumps (from crashed node/ffmpeg) — never commit
+core
+core.*

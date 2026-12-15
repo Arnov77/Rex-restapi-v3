@@ -1,3 +1,4 @@
+import { APPLE_EMOJI_FAMILY, appleEmojiFontFace } from './apple-emoji.js';
 export interface IqcTemplateOptions {
   type: 'chat' | 'sticker' | 'media';
   text?: string;
@@ -22,25 +23,14 @@ const UI = {
   menuWidth: 510,
 };
 
+const MENU = ['Reply', 'Forward', 'Copy', 'Ask Meta AI', 'Delete', 'More...'];
+const MENU_GROUP_BREAK_AT = 5; // items >= this index render in a second visual group
+const REACTIONS = ['👍', '❤️', '😂', '😮', '😢', '🙏', '👏'];
+
 const TYPE_PRESETS = {
-  chat: {
-    bg: 'classic',
-    bubbleFont: 26,
-    menu: ['Beri Bintang', 'Balas', 'Teruskan', 'Salin', 'Sematkan', 'Laporkan', 'Hapus'],
-    reactions: ['👍', '❤️', '😂', '😮', '😢', '🙏', '👏'],
-  },
-  sticker: {
-    bg: 'green',
-    bubbleFont: 22,
-    menu: ['Beri Bintang', 'Balas', 'Teruskan', 'Salin', 'Sematkan', 'Laporkan', 'Hapus'],
-    reactions: ['👍', '❤️', '😂', '😮', '😢', '🙏', '👏'],
-  },
-  media: {
-    bg: 'sad',
-    bubbleFont: 22,
-    menu: ['Beri Bintang', 'Balas', 'Teruskan', 'Salin', 'Sematkan', 'Laporkan', 'Hapus'],
-    reactions: ['👍', '❤️', '😂', '😮', '😢', '🙏', '👏'],
-  },
+  chat: { bg: 'classic', bubbleFont: 26 },
+  sticker: { bg: 'green', bubbleFont: 22 },
+  media: { bg: 'sad', bubbleFont: 22 },
 } as const;
 
 function esc(s: string): string {
@@ -51,6 +41,30 @@ function esc(s: string): string {
 
 function iconSvg(label: string): string {
   const key = label.toLowerCase();
+
+  if (key.includes('reply') || key.includes('balas')) {
+    return `<svg viewBox="0 0 32 32"><path d="M13.5 9L5.5 16l8 7"/><path d="M6.5 16h12c5 0 8 3 8 8v1"/></svg>`;
+  }
+
+  if (key.includes('forward') || key.includes('terus')) {
+    return `<svg viewBox="0 0 32 32"><path d="M18.5 9l8 7-8 7"/><path d="M25.5 16h-12c-5 0-8 3-8 8v1"/></svg>`;
+  }
+
+  if (key.includes('copy') || key.includes('salin')) {
+    return `<svg viewBox="0 0 32 32"><path d="M12 11h12v16H12z"/><path d="M8 21H6V5h12v2"/><path d="M18 11V7h-8v16h2"/></svg>`;
+  }
+
+  if (key.includes('meta')) {
+    return `<svg viewBox="0 0 32 32"><circle cx="16" cy="16" r="9"/></svg>`;
+  }
+
+  if (key.includes('delete') || key.includes('hapus')) {
+    return `<svg viewBox="0 0 32 32"><path d="M6 8h20"/><path d="M12 8V5h8v3"/><path d="M9 8l1.2 19h11.6L23 8"/><path d="M14 13v10"/><path d="M18 13v10"/></svg>`;
+  }
+
+  if (key.includes('more')) {
+    return `<svg viewBox="0 0 32 32"><circle cx="10" cy="16" r="1.6"/><circle cx="16" cy="16" r="1.6"/><circle cx="22" cy="16" r="1.6"/></svg>`;
+  }
 
   if (key.includes('bintang')) {
     return `<svg viewBox="0 0 32 32"><path d="M16 3.5l3.8 7.7 8.5 1.2-6.1 6 1.4 8.4-7.6-4-7.6 4 1.4-8.4-6.1-6 8.5-1.2L16 3.5z"/></svg>`;
@@ -129,9 +143,10 @@ export function renderIqcHtml(opts: IqcTemplateOptions): string {
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1"/>
 <style>
+  ${appleEmojiFontFace()}
   html,body{margin:0;padding:0;background:transparent;}
   body{
-    font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    font-family:${APPLE_EMOJI_FAMILY},-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,Helvetica,Arial,sans-serif;
     -webkit-font-smoothing:antialiased;
     text-rendering:geometricPrecision;
   }
@@ -146,64 +161,36 @@ export function renderIqcHtml(opts: IqcTemplateOptions): string {
     isolation:isolate;
   }
 
+  /* Base chat backdrop. The old radial-gradient "blobs" were removed: they
+     doubled up with the wallpaper layer and produced the odd half-moon
+     shapes at the edges. One flat base + .wallpaper is all we need. */
   .bg{
     position:absolute;
-    inset:-24px;
-    z-index:0;
-    filter:blur(21px) saturate(1.08) brightness(.58);
-    transform:scale(1.08);
-    opacity:.98;
-  }
-
-  .bg::before,
-  .bg::after{
-    content:"";
-    position:absolute;
     inset:0;
-  }
-
-  .bg::before{
-    background:
-      radial-gradient(ellipse at 75% 13%, rgba(0,168,105,.48) 0 11%, transparent 22%),
-      radial-gradient(ellipse at 33% 25%, rgba(20,23,24,.96) 0 20%, transparent 36%),
-      radial-gradient(ellipse at 37% 49%, rgba(185,176,136,.30) 0 12%, transparent 22%),
-      radial-gradient(ellipse at 78% 63%, rgba(0,168,105,.38) 0 12%, transparent 23%),
-      radial-gradient(ellipse at 62% 83%, rgba(0,168,105,.34) 0 12%, transparent 24%),
-      linear-gradient(180deg,#0b0f10 0%,#101514 50%,#080b0b 100%);
-  }
-
-  .bg::after{
-    background:
-      linear-gradient(180deg, transparent 0 12%, rgba(0,0,0,.28) 12% 28%, transparent 28% 100%),
-      radial-gradient(ellipse at 83% 5%, rgba(210,225,220,.35) 0 4%, transparent 10%);
-    opacity:.9;
-  }
-
-  .bg.green::before{
-    background:
-      radial-gradient(ellipse at 74% 15%, rgba(0,170,105,.55) 0 12%, transparent 24%),
-      radial-gradient(ellipse at 32% 30%, rgba(17,19,20,.98) 0 20%, transparent 34%),
-      radial-gradient(ellipse at 78% 64%, rgba(0,180,112,.46) 0 13%, transparent 25%),
-      radial-gradient(ellipse at 62% 86%, rgba(0,180,112,.40) 0 13%, transparent 25%),
-      linear-gradient(180deg,#0a1010 0%,#101716 52%,#090d0d 100%);
-  }
-
-  .bg.sad::before{
-    background:
-      radial-gradient(ellipse at 55% 15%, rgba(218,222,190,.24) 0 10%, transparent 24%),
-      radial-gradient(ellipse at 64% 46%, rgba(214,202,164,.25) 0 11%, transparent 21%),
-      radial-gradient(ellipse at 31% 36%, rgba(21,24,25,.95) 0 22%, transparent 38%),
-      radial-gradient(ellipse at 77% 68%, rgba(0,150,103,.25) 0 12%, transparent 25%),
-      linear-gradient(180deg,#0c1111 0%,#121716 50%,#090c0c 100%);
+    z-index:0;
+    background:linear-gradient(180deg,#070a0a 0%,#0a0f0e 55%,#050807 100%);
   }
 
   .dim{
     position:absolute;
     inset:0;
-    z-index:1;
+    z-index:2;
     background:
-      linear-gradient(180deg,rgba(0,0,0,.17),rgba(0,0,0,.35)),
-      radial-gradient(ellipse at center,transparent 0 42%,rgba(0,0,0,.18) 100%);
+      linear-gradient(180deg,rgba(0,0,0,.10),rgba(0,0,0,.26));
+  }
+
+  .wallpaper{
+    position:absolute;
+    inset:-40px;
+    z-index:1;
+    filter:blur(46px) saturate(1.15);
+    opacity:.95;
+    pointer-events:none;
+    background:
+      radial-gradient(ellipse 46% 26% at 82% 18%, rgba(0,190,120,.62), transparent 70%),
+      radial-gradient(ellipse 38% 20% at 74% 52%, rgba(0,165,105,.50), transparent 72%),
+      radial-gradient(ellipse 42% 22% at 78% 86%, rgba(0,180,115,.55), transparent 70%),
+      radial-gradient(ellipse 34% 18% at 12% 34%, rgba(0,130,85,.30), transparent 74%);
   }
 
   .stack{
@@ -243,8 +230,14 @@ export function renderIqcHtml(opts: IqcTemplateOptions): string {
     justify-content:center;
     position:relative;
     z-index:1;
-    width:54px;
-    height:54px;
+    /* Apple CBDT emoji bitmaps are square at ~2.37x the font size; a 54px box
+       clips them (outline-only look). Give the box real room and pin the
+       emoji font size here instead of inheriting the bar's 46px. */
+    width:72px;
+    height:72px;
+    font-size:50px;
+    line-height:1;
+    overflow:visible;
     filter:drop-shadow(0 1px 2px rgba(0,0,0,.22));
   }
 
@@ -259,9 +252,11 @@ export function renderIqcHtml(opts: IqcTemplateOptions): string {
     justify-content:center;
     position:relative;
     z-index:4;
-    width:54px;
-    height:54px;
-    margin-left:-26px;
+    width:58px;
+    height:58px;
+    /* The "+" button deliberately overlaps the last reaction, like the real
+       WhatsApp picker; z-index keeps the button on top. */
+    margin-left:-28px;
     border-radius:999px;
     background:rgba(108,114,120,1);
     color:rgba(236,240,244,.95);
@@ -277,7 +272,7 @@ export function renderIqcHtml(opts: IqcTemplateOptions): string {
   .bubble-wrap{
     width:fit-content;
     max-width:min(100%, ${UI.bubbleMaxWidth}px);
-    margin-bottom:${UI.menuGap}px;
+    margin-bottom:${UI.menuGap + 10}px;
   }
 
   .bubble{
@@ -287,7 +282,7 @@ export function renderIqcHtml(opts: IqcTemplateOptions): string {
     max-width:100%;
     box-sizing:border-box;
     min-height:54px;
-    padding:12px 88px 12px 19px;
+    padding:14px 88px 26px 19px;
     border-radius:17px;
     background:rgba(28,31,31,.88);
     color:#fff;
@@ -325,7 +320,8 @@ export function renderIqcHtml(opts: IqcTemplateOptions): string {
   .time{
     position:absolute;
     right:15px;
-    bottom:10px;
+    bottom:12px;
+    z-index:2;
     font-size:15px;
     font-weight:500;
     letter-spacing:-.1px;
@@ -400,7 +396,13 @@ export function renderIqcHtml(opts: IqcTemplateOptions): string {
   }
 
   .menu{
+    display:flex;
+    flex-direction:column;
+    gap:22px;              /* gap between the two iOS menu sheets */
     width:${UI.menuWidth}px;
+  }
+
+  .menu-panel{
     overflow:hidden;
     border-radius:24px;
     background:rgba(37,40,39,.76);
@@ -408,6 +410,11 @@ export function renderIqcHtml(opts: IqcTemplateOptions): string {
     -webkit-backdrop-filter:blur(28px) saturate(1.22);
     backdrop-filter:blur(28px) saturate(1.22);
     box-shadow:0 22px 44px rgba(0,0,0,.26);
+  }
+
+  /* "Delete"/"More..." sit in their own sheet in iOS. */
+  .menu-panel-secondary{
+    background:rgba(37,40,39,.72);
   }
 
   .menu-row{
@@ -465,13 +472,14 @@ export function renderIqcHtml(opts: IqcTemplateOptions): string {
 <body>
 <div id="canvas">
   <div class="bg ${preset.bg}"></div>
+  <div class="wallpaper"></div>
   <div class="dim"></div>
 
   <div class="stack" id="stack">
     <div class="reaction">
-      ${preset.reactions
+      ${REACTIONS
         .map((r, i) => {
-          const last = i === preset.reactions.length - 1 ? ' last' : '';
+          const last = i === REACTIONS.length - 1 ? ' last' : '';
           return `<span class="emoji${last}">${esc(r)}</span>`;
         })
         .join('')}
@@ -485,12 +493,22 @@ export function renderIqcHtml(opts: IqcTemplateOptions): string {
     </div>
 
     <div class="menu">
-      ${preset.menu
-        .map((item) => {
-          const danger = item.toLowerCase().includes('hapus') ? ' danger' : '';
-          return `<div class="menu-row${danger}"><span>${esc(item)}</span>${iconSvg(item)}</div>`;
-        })
-        .join('')}
+      <div class="menu-panel">
+        ${MENU.slice(0, MENU_GROUP_BREAK_AT)
+          .map((item) => {
+            const danger = /delete|hapus/i.test(item) ? ' danger' : '';
+            return `<div class="menu-row${danger}"><span>${esc(item)}</span>${iconSvg(item)}</div>`;
+          })
+          .join('')}
+      </div>
+      <div class="menu-panel menu-panel-secondary">
+        ${MENU.slice(MENU_GROUP_BREAK_AT)
+          .map((item) => {
+            const danger = /delete|hapus/i.test(item) ? ' danger' : '';
+            return `<div class="menu-row${danger}"><span>${esc(item)}</span>${iconSvg(item)}</div>`;
+          })
+          .join('')}
+      </div>
     </div>
   </div>
 

@@ -142,3 +142,5 @@
 .del-warn{font-size:13.5px;line-height:1.65;color:var(--fg-mu);margin-top:4px}
 .del-confirm{background:var(--err);border-color:var(--err);color:#FFF}
 .del-confirm:disabled{opacity:.5}
+
+.multiselect{border:1px solid var(--b-2);border-radius:8px;padding:8px;background:var(--bg-2)}.multiselect-summary{font-size:11px;color:var(--fg-mu);margin-bottom:6px;word-break:break-word}.multiselect-list{max-height:180px;overflow-y:auto;display:grid;grid-template-columns:1fr 1fr;gap:2px 10px}.multiselect-option{display:flex;align-items:center;gap:6px;font-size:12px;padding:2px 4px;border-radius:4px;cursor:pointer;min-width:0}.multiselect-option:hover{background:rgba(255,255,255,.05)}.multiselect-option span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.multiselect-clear{margin-top:6px;font-size:11px;background:none;border:1px solid var(--b-2);border-radius:6px;color:var(--fg-mu);padding:3px 8px;cursor:pointer}.multiselect-clear:hover{color:var(--fg)}

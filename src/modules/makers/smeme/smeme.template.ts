@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
+import { EMOJI_FAMILY, emojiFontFace } from '../_fonts/emoji-font.js';
 
 export interface SmemeTemplateOptions {
   image: string;
@@ -37,6 +38,7 @@ export function renderSmemeHtml(opts: SmemeTemplateOptions): string {
         font-display: block;
       }`
     : '';
+  const emojiFace = emojiFontFace();
 
   return `<!doctype html>
 <html>
@@ -44,6 +46,7 @@ export function renderSmemeHtml(opts: SmemeTemplateOptions): string {
 <meta charset="utf-8"/>
 <style>
   ${fontFace}
+  ${emojiFace}
 
   *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
@@ -57,6 +60,10 @@ export function renderSmemeHtml(opts: SmemeTemplateOptions): string {
     position: relative;
     display: inline-block;
     line-height: 0;
+    /* Never let a missing image collapse the element to 0px: Playwright cannot
+       screenshot a zero-height node and reports a confusing 30s timeout. */
+    min-width: 320px;
+    min-height: 320px;
   }
 
   #canvas img {
@@ -72,7 +79,7 @@ export function renderSmemeHtml(opts: SmemeTemplateOptions): string {
     left: 0;
     right: 0;
     padding: 0 10px;
-    font-family: 'Impacted', Impact, Arial, sans-serif;
+    font-family: 'Impacted', Impact, ${EMOJI_FAMILY}, Arial, sans-serif;
     font-size: 52px;
     font-weight: normal;
     text-transform: uppercase;
@@ -112,9 +119,13 @@ export function renderSmemeHtml(opts: SmemeTemplateOptions): string {
 <script>
 (async () => {
   const img = document.getElementById('img');
+  // Cap the wait: a stalled image request must not block the render forever.
   await (img.complete ? Promise.resolve() : new Promise((resolve) => {
-    img.addEventListener('load',  resolve, { once: true });
-    img.addEventListener('error', resolve, { once: true });
+    let settled = false;
+    const done = () => { if (!settled) { settled = true; resolve(); } };
+    img.addEventListener('load',  done, { once: true });
+    img.addEventListener('error', done, { once: true });
+    setTimeout(done, 8000);
   }));
 
   // Tunggu font load dulu sebelum render

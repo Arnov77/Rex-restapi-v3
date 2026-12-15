@@ -51,7 +51,7 @@ describe('tiktok downloader (Apify only)', () => {
 
     const result = await downloadTiktok('https://www.tiktok.com/@alice/video/1');
 
-    expect(calls.map((c) => c.url)).toEqual([`${APIFY}v2/acts/clockworks~tiktok-video-scraper/run-sync-get-dataset-items?token=tok`]);
+    expect(calls.map((c) => c.url)).toEqual([`${APIFY}v2/acts/clockworks~tiktok-scraper/run-sync-get-dataset-items?token=tok`]);
     expect(calls[0]?.body).toMatchObject({
       postURLs: ['https://www.tiktok.com/@alice/video/1'],
       shouldDownloadVideos: true,

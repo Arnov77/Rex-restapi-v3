@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
+import { EMOJI_FAMILY, emojiFontFace } from '../_fonts/emoji-font.js';
 
 export interface AchievementTemplateOptions {
   title: string;
@@ -40,6 +41,7 @@ export function renderAchievementHtml(opts: AchievementTemplateOptions): string 
   const fontFace = FONT_DATA_URI
     ? `@font-face{font-family:"Minecraft";src:url("${FONT_DATA_URI}") format("truetype");font-weight:normal;font-style:normal;font-display:block;}`
     : '';
+  const emojiFace = emojiFontFace();
 
   const SIDE = 900;
   // Original toast was 900×260 centred at y≈78..214; in a 900×900 canvas we
@@ -63,6 +65,7 @@ export function renderAchievementHtml(opts: AchievementTemplateOptions): string 
 <meta charset="utf-8"/>
 <style>
   ${fontFace}
+  ${emojiFace}
   html, body { margin: 0; padding: 0; background: transparent; }
 </style>
 </head>
@@ -99,7 +102,7 @@ export function renderAchievementHtml(opts: AchievementTemplateOptions): string 
     <text
       x="196"
       y="124"
-      font-family="Minecraft, monospace"
+      font-family="Minecraft, ${EMOJI_FAMILY}, monospace"
       font-weight="normal"
       fill="${colors.title}"
       font-size="30"
@@ -109,7 +112,7 @@ export function renderAchievementHtml(opts: AchievementTemplateOptions): string 
     <text
       x="196"
       y="168"
-      font-family="Minecraft, monospace"
+      font-family="Minecraft, ${EMOJI_FAMILY}, monospace"
       font-weight="normal"
       fill="${colors.text}"
       font-size="28"
@@ -121,7 +124,7 @@ export function renderAchievementHtml(opts: AchievementTemplateOptions): string 
         ? `<text
       x="196"
       y="196"
-      font-family="Minecraft, monospace"
+      font-family="Minecraft, ${EMOJI_FAMILY}, monospace"
       font-weight="normal"
       fill="${colors.text}"
       font-size="24"

@@ -22,7 +22,7 @@ const lyricsRoutes: FastifyPluginAsyncZod = async (app) => {
       preHandler: [limit, quota],
       schema: {
         tags: ['search'],
-        summary: 'Song lyrics: plain text and LRC time-synced lines.',
+        summary: 'Song lyrics by title or music link (timestamped when synced=true).',
         querystring: LyricsQuery,
       },
     },
@@ -32,11 +32,14 @@ const lyricsRoutes: FastifyPluginAsyncZod = async (app) => {
 
       const record = await lyricsService.findLyrics(req.query, ac.signal);
 
-      // JSON.stringify drops undefined, so the key disappears entirely.
-      const { syncedLyrics, ...rest } = record;
+      // synced=true returns only the timestamped LRC, synced=false only the
+      // plain block — never both, so callers don't have to pick a field.
+      const { plainLyrics, syncedLyrics, ...meta } = record;
       return {
         ok: true as const,
-        data: req.query.synced ? record : rest,
+        data: req.query.synced
+          ? { ...meta, syncedLyrics }
+          : { ...meta, plainLyrics },
       };
     },
   );

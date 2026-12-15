@@ -20,7 +20,7 @@ export const LyricsQuery = z.object({
     .enum(['true', 'false', '1', '0'])
     .default('true')
     .transform((v) => v === 'true' || v === '1')
-    .describe('Sertakan lirik LRC ber-timestamp (default true).'),
+    .describe('true = hanya lirik ber-timestamp (LRC), false = hanya lirik polos.'),
 });
 
 export type LyricsQuery = z.infer<typeof LyricsQuery>;

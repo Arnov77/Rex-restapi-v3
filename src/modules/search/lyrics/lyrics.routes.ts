@@ -32,12 +32,11 @@ const lyricsRoutes: FastifyPluginAsyncZod = async (app) => {
 
       const record = await lyricsService.findLyrics(req.query, ac.signal);
 
+      // JSON.stringify drops undefined, so the key disappears entirely.
+      const { syncedLyrics, ...rest } = record;
       return {
         ok: true as const,
-        data: {
-          ...record,
-          ...(req.query.synced ? {} : { syncedLyrics: undefined }),
-        },
+        data: req.query.synced ? record : rest,
       };
     },
   );

@@ -1,6 +1,7 @@
 import { AppError, Internal } from '@shared/errors.js';
 import { LruCache } from '@shared/utils/lruCache.js';
-import type { LyricsQuery } from './lyrics.schemas.js';
+import { spotifyService } from '@modules/spotify/spotify.service.js';
+import { splitArtistTitle, spotifyTrackId, type LyricsQuery } from './lyrics.schemas.js';
 
 /**
  * LRCLIB (lrclib.net) — free lyrics API, no key.
@@ -8,9 +9,10 @@ import type { LyricsQuery } from './lyrics.schemas.js';
  * Notes that cost time to learn:
  *  - Do NOT send `Lrclib-App-Id`: anonymous access is what works (a made-up
  *    app id is rejected with 401).
- *  - `/api/get` matches on artist + track (+ optional album/duration) and is
- *    the accurate path; `/api/search` is fuzzy and its first hit can be wrong.
- *  - 404 means "no record", which is a clean not-found, not a failure.
+ *  - `/api/get` matches on artist + track (+ optional duration) and is the
+ *    accurate path; `/api/search` is fuzzy and its first hit can be wrong, so
+ *    candidates are scored instead of trusting result order.
+ *  - 404 means "no record", a clean not-found rather than a failure.
  */
 
 const BASE = 'https://lrclib.net/api';
@@ -56,7 +58,7 @@ function normalize(raw: RawRecord): LyricsRecord {
   };
 }
 
-async function fetchJson<T>(url: string, signal?: AbortSignal): Promise<{ status: number; body: T | null }> {
+async function fetchJson<T>(url: string, signal?: AbortSignal): Promise<T | null> {
   const timeout = AbortSignal.timeout(12_000);
   const composed = signal ? AbortSignal.any([signal, timeout]) : timeout;
 
@@ -70,7 +72,7 @@ async function fetchJson<T>(url: string, signal?: AbortSignal): Promise<{ status
     throw Internal(`LRCLIB unreachable: ${(err as Error).message}`);
   }
 
-  if (res.status === 404) return { status: 404, body: null };
+  if (res.status === 404) return null;
   if (res.status === 429) {
     throw new AppError(429, 'LYRICS_RATE_LIMITED', 'LRCLIB rate limit hit, retry shortly');
   }
@@ -78,78 +80,58 @@ async function fetchJson<T>(url: string, signal?: AbortSignal): Promise<{ status
     throw new AppError(502, 'LYRICS_FAILED', `LRCLIB returned ${res.status}`);
   }
 
-  return { status: res.status, body: (await res.json()) as T };
+  return (await res.json()) as T;
+}
+
+function similarity(a: string, b: string): number {
+  const x = a.toLowerCase().trim();
+  const y = b.toLowerCase().trim();
+  if (!x || !y) return 0;
+  if (x === y) return 5;
+  if (x.includes(y) || y.includes(x)) return 3;
+  const words = new Set(x.split(/\s+/));
+  return y.split(/\s+/).some((w) => words.has(w)) ? 1 : 0;
 }
 
 /** Score a search hit against what the caller asked for (higher is better). */
-function score(hit: RawRecord, query: LyricsQuery): number {
-  let s = 0;
-  const wantTitle = (query.title ?? '').toLowerCase().trim();
-  const wantArtist = (query.artist ?? '').toLowerCase().trim();
-
-  if (wantTitle) {
-    const t = (hit.trackName ?? hit.name ?? '').toLowerCase();
-    if (t === wantTitle) s += 5;
-    else if (t.includes(wantTitle) || wantTitle.includes(t)) s += 3;
-  }
-  if (wantArtist) {
-    const a = (hit.artistName ?? '').toLowerCase();
-    if (a === wantArtist) s += 5;
-    else if (a.includes(wantArtist) || wantArtist.includes(a)) s += 2;
-  }
-  if (query.album) {
-    const al = (hit.albumName ?? '').toLowerCase();
-    if (al.includes(query.album.toLowerCase())) s += 2;
-  }
-  if (query.duration && hit.duration) {
-    const delta = Math.abs(hit.duration - query.duration);
-    if (delta <= 2) s += 6;
-    else if (delta <= 8) s += 3;
-    else if (delta > 30) s -= 2;
-  }
+function score(hit: RawRecord, artist: string | undefined, title: string): number {
+  let s = similarity(hit.trackName ?? hit.name ?? '', title) * 2;
+  if (artist) s += similarity(hit.artistName ?? '', artist) * 3;
   return s;
 }
 
-async function lookupOnce(query: LyricsQuery, signal?: AbortSignal): Promise<LyricsRecord> {
+async function lookup(
+  title: string,
+  artist: string | undefined,
+  signal?: AbortSignal,
+): Promise<LyricsRecord> {
   // Precise path: /api/get needs artist + track.
-  if (query.artist && query.title) {
-    const params = new URLSearchParams({
-      artist_name: query.artist,
-      track_name: query.title,
-    });
-    if (query.album) params.set('album_name', query.album);
-    if (query.duration) params.set('duration', String(query.duration));
-
-    const { body } = await fetchJson<RawRecord>(`${BASE}/get?${params}`, signal);
-    if (body) return normalize(body);
-    // Fall through to search: /api/get is strict about the signature.
+  if (artist) {
+    const params = new URLSearchParams({ artist_name: artist, track_name: title });
+    const exact = await fetchJson<RawRecord>(`${BASE}/get?${params}`, signal);
+    if (exact) return normalize(exact);
+    // Fall through: /api/get is strict about the signature.
   }
 
-  const term = query.q ?? [query.artist, query.title].filter(Boolean).join(' ');
-  const { body } = await fetchJson<RawRecord[]>(
-    `${BASE}/search?q=${encodeURIComponent(term)}`,
-    signal,
-  );
+  const term = artist ? `${artist} ${title}` : title;
+  const list =
+    (await fetchJson<RawRecord[]>(`${BASE}/search?q=${encodeURIComponent(term)}`, signal)) ?? [];
 
-  const list = (body ?? []).filter((r) => !r.instrumental);
-  if (!list.length) {
+  const usable = list.filter((r) => !r.instrumental && (r.plainLyrics || r.syncedLyrics));
+  if (!usable.length) {
     throw new AppError(404, 'LYRICS_NOT_FOUND', `No lyrics found for "${term}"`);
   }
 
-  const best = list
-    .map((r) => ({ r, s: score(r, query) }))
+  const best = usable
+    .map((r) => ({ r, s: score(r, artist, title) }))
     .sort((a, b) => b.s - a.s)[0]!;
+
   return normalize(best.r);
 }
 
 export async function findLyrics(query: LyricsQuery, signal?: AbortSignal): Promise<LyricsRecord> {
-  const key = JSON.stringify([
-    query.artist ?? '',
-    query.title ?? '',
-    query.album ?? '',
-    query.duration ?? 0,
-    query.q ?? '',
-  ]);
+  const raw = query.q.trim();
+  const key = raw.toLowerCase();
 
   const hit = cache.get(key);
   if (hit) return hit;
@@ -157,7 +139,34 @@ export async function findLyrics(query: LyricsQuery, signal?: AbortSignal): Prom
   const existing = inflight.get(key);
   if (existing) return existing;
 
-  const promise = lookupOnce(query, signal)
+  const run = async (): Promise<LyricsRecord> => {
+    // A Spotify track link identifies the song exactly, so read its metadata.
+    const trackId = spotifyTrackId(raw);
+    if (trackId) {
+      const meta = await spotifyService
+        .itemByUrl(`https://open.spotify.com/track/${trackId}`, signal)
+        .catch(() => null);
+
+      const name = typeof meta?.name === 'string' ? meta.name : null;
+      const artists = typeof meta?.artists === 'string' ? meta.artists : null;
+      if (!name) {
+        throw new AppError(404, 'LYRICS_NOT_FOUND', 'Could not read that Spotify track');
+      }
+
+      const seconds =
+        typeof meta?.duration === 'number' ? Math.round(meta.duration / 1000) : null;
+      const params = new URLSearchParams({ artist_name: artists ?? '', track_name: name });
+      if (seconds) params.set('duration', String(seconds));
+
+      const exact = await fetchJson<RawRecord>(`${BASE}/get?${params}`, signal);
+      return exact ? normalize(exact) : lookup(name, artists ?? undefined, signal);
+    }
+
+    const { artist, title } = splitArtistTitle(raw);
+    return lookup(title, artist, signal);
+  };
+
+  const promise = run()
     .then((record) => {
       cache.set(key, record);
       return record;

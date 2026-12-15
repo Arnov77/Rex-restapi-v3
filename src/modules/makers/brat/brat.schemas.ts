@@ -41,14 +41,14 @@ export type BratQuery = z.infer<typeof BratQuery>;
 
 /**
  * Brat v2 animated MP4 video generator:
- * staggered word reveal + diagonal shine sweep + final static hold.
+ * staggered word pop-in with overshoot + reveal shine + double diagonal shine sweep + static hold.
  */
 export const BratV2Query = z.object({
   text: z.string().trim().min(1).max(200),
   width: z.coerce.number().int().min(256).max(1080).default(512),
   height: z.coerce.number().int().min(256).max(1080).default(512),
-  fps: z.coerce.number().int().min(15).max(60).default(30),
-  holdMs: z.coerce.number().int().min(200).max(5000).default(1600),
+  fps: z.coerce.number().int().min(15).max(60).default(60),
+  holdMs: z.coerce.number().int().min(200).max(5000).default(1750),
   background: z
     .string()
     .regex(/^#[0-9a-fA-F]{6}$/, 'background must be a 6-digit hex like #FFFFFF')

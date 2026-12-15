@@ -153,9 +153,24 @@ function drawBadge(ctx: SKRSContext2D, cx: number, cy: number, r: number, color:
 }
 
 /** Action glyphs, drawn as paths — no SVG rasterisation needed. */
+/**
+ * Glyph bounding boxes in the 24-unit design grid. The reply bubble starts at
+ * y=2.5 and ends at 21, so centring the 24-box clips its tail; each icon is
+ * offset by half the gap between its own box centre and the grid centre.
+ */
+const ICON_OFFSET: Record<'reply' | 'repost' | 'like' | 'views' | 'bookmark' | 'share', [number, number]> = {
+  reply:    [0, -11.75], // spans 2.5..21  -> centre 11.75
+  repost:   [0, -12],    // spans 1..23    -> centre 12
+  like:     [0, -12.25], // spans 3.5..21  -> centre 12.25
+  views:    [0, -12],    // bars 7..20 + baseline 20
+  bookmark: [0, -12],    // spans 3..21
+  share:    [0, -11.5],  // spans 2..21
+};
+
 function drawIcon(ctx: SKRSContext2D, kind: 'reply' | 'repost' | 'like' | 'views' | 'bookmark' | 'share', x: number, y: number, s: number) {
   ctx.save();
-  ctx.translate(x, y);
+  const [ox, oy] = ICON_OFFSET[kind];
+  ctx.translate(x + ox * (s / 24), y + (oy + 12) * (s / 24));
   ctx.strokeStyle = ctx.fillStyle as string;
   ctx.lineWidth = 1.9;
   ctx.lineCap = 'round';
@@ -256,9 +271,9 @@ export function renderQuoteCanvas(opts: QuoteCanvasOptions, avatarImg: Image | n
   const metaTop = textTop + textH + 8;
   const metaH = META_SIZE * 1.4;
   const actionsTop = metaTop + metaH + 10;
-  const actionsH = opts.showActions ? 10 + ACTION_ICON + 4 : 0;
+  const actionsH = opts.showActions ? 10 + ACTION_ICON + 12 : 0;
 
-  const cardH = actionsTop + actionsH + PAD;
+  const cardH = actionsTop + actionsH + (opts.showActions ? 2 : PAD);
   const width = opts.width;
   const height = cardH + PAD * 2;
 
@@ -368,8 +383,10 @@ export function renderQuoteCanvas(opts: QuoteCanvasOptions, avatarImg: Image | n
     ctx.lineTo(PAD + cardW - PAD_X, lineY);
     ctx.stroke();
 
-    const iconY = lineY + 14;
-    const labelY = iconY + ACTION_ICON / 2 + ACTION_SIZE * 0.36;
+    // One row: icon and label share a vertical centre. textBaseline is
+    // 'middle' here so the number lines up with the glyph instead of hanging
+    // below it.
+    const rowCenterY = lineY + 10 + ACTION_ICON / 2;
     const slot = textW / 4.6;
     const startX = PAD + PAD_X;
 
@@ -380,24 +397,26 @@ export function renderQuoteCanvas(opts: QuoteCanvasOptions, avatarImg: Image | n
       ['views', opts.stats.views],
     ];
 
+    ctx.textBaseline = 'middle';
     items.forEach(([kind, value], i) => {
       const x = startX + slot * i;
       ctx.fillStyle = t.sub;
-      drawIcon(ctx, kind, x, iconY - ACTION_ICON / 2, ACTION_ICON);
+      drawIcon(ctx, kind, x, rowCenterY - ACTION_ICON / 2, ACTION_ICON);
 
       if (value > 0) {
         ctx.font = fontFor(formatCount(value), ACTION_SIZE);
         ctx.fillStyle = t.sub;
-        ctx.fillText(formatCount(value), x + ACTION_ICON + 5, labelY);
+        ctx.fillText(formatCount(value), x + ACTION_ICON + 5, rowCenterY);
       }
     });
+    ctx.textBaseline = 'alphabetic';
 
     // Bookmark + share, right-aligned.
     ctx.fillStyle = t.sub;
     const shareX = PAD + cardW - PAD_X - ACTION_ICON;
     const bookmarkX = shareX - ACTION_ICON - 14;
-    drawIcon(ctx, 'bookmark', bookmarkX, iconY - ACTION_ICON / 2, ACTION_ICON);
-    drawIcon(ctx, 'share', shareX, iconY - ACTION_ICON / 2, ACTION_ICON);
+    drawIcon(ctx, 'bookmark', bookmarkX, rowCenterY - ACTION_ICON / 2, ACTION_ICON);
+    drawIcon(ctx, 'share', shareX, rowCenterY - ACTION_ICON / 2, ACTION_ICON);
   }
 
   return { width, height, png: Buffer.from(canvas.toBuffer('image/png')) };

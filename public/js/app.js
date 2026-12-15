@@ -49,6 +49,7 @@ import EndpointBrowser from './components/EndpointBrowser.js';
 import { useAuth } from './auth.js';
 import { useOpenApi } from './openapi.js';
 import { ApiClient } from './api.js';
+import { CHANGELOG, LATEST_CHANGELOG_ID } from './changelog.js';
 
 // Lazy-only tabs: fetched on first navigation, not at page load.
 // (OverviewTab: ~20 KB — has the usage poller + chart; it isn't needed
@@ -69,6 +70,7 @@ function renderLazyPlaceholder(label) {
 
 const LS_RECENT = 'rex.recent';
 const LS_ONBOARDING = 'rex.onboardingSeen';
+const LS_CHANGELOG = 'rex.changelogSeen';
 const RECENT_MAX = 12;
 
 /**
@@ -143,6 +145,8 @@ const App = {
     const openOp = ref(null);
     const onboardingDismissed = ref(localStorage.getItem(LS_ONBOARDING) === '1');
     const recent = ref(loadRecent());
+    // Shown after mount, only when this release hasn't been acknowledged.
+    const changelogOpen = ref(false);
 
     const toasts = ref([]); // { id, kind:'ok'|'err', text }
     let toastSeq = 0;
@@ -161,6 +165,11 @@ const App = {
     }
 
     onMounted(async () => {
+      // Changelog: one modal per release. localStorage holds the last id the
+      // visitor dismissed, so adding a new entry re-opens it for everyone.
+      if (localStorage.getItem(LS_CHANGELOG) !== LATEST_CHANGELOG_ID) {
+        changelogOpen.value = true;
+      }
       await openapi.load();
       // init() is no-op when there's no JWT in localStorage; otherwise
       // confirms the token + pulls fresh user/usage. Kicked off after
@@ -293,6 +302,60 @@ const App = {
       ]);
     }
 
+    function dismissChangelog() {
+      changelogOpen.value = false;
+      localStorage.setItem(LS_CHANGELOG, LATEST_CHANGELOG_ID);
+    }
+
+    /**
+     * Release-notes modal. One entry per version, newest first; the whole list
+     * is shown so someone returning after a few weeks sees what they missed.
+     * Uses the shared .overlay/.modal classes from the endpoint playground.
+     */
+    function renderChangelog() {
+      if (!changelogOpen.value) return null;
+
+      return h('div', {
+        class: 'overlay',
+        role: 'presentation',
+        onClick: (e) => { if (e.target === e.currentTarget) dismissChangelog(); },
+      }, [
+        h('div', {
+          class: 'modal changelog-modal',
+          role: 'dialog',
+          'aria-modal': 'true',
+          'aria-labelledby': 'changelog-title',
+        }, [
+          h('div', { class: 'modal-head' }, [
+            h('div', { class: 'title' }, [
+              h('h2', { id: 'changelog-title' }, 'Yang baru di Rex API'),
+              h('div', { class: 'desc' }, 'Ringkasan pembaruan terbaru. Muncul sekali per rilis.'),
+            ]),
+            h('button', {
+              class: 'modal-close',
+              'aria-label': 'Tutup',
+              onClick: dismissChangelog,
+            }, '\u2715'),
+          ]),
+          h('div', { class: 'modal-body changelog-body' },
+            CHANGELOG.map((entry) => h('section', { class: 'changelog-entry', key: entry.id }, [
+              h('div', { class: 'changelog-head' }, [
+                h('strong', { class: 'changelog-title' }, entry.title),
+                h('span', { class: 'changelog-date' }, entry.date),
+              ]),
+              h('ul', { class: 'changelog-list' },
+                entry.items.map((line, i) => h('li', { key: i }, line)),
+              ),
+            ])),
+          ),
+          h('div', { class: 'modal-foot' }, [
+            h('a', { class: 'btn', href: '/docs', target: '_blank', rel: 'noopener' }, 'Buka dokumentasi'),
+            h('button', { class: 'btn primary', onClick: dismissChangelog }, 'Mengerti'),
+          ]),
+        ]),
+      ]);
+    }
+
     function renderMain() {
       if (openapi.state.loading) {
         return h('div', { class: 'empty' }, 'Loading API spec…');
@@ -366,6 +429,9 @@ const App = {
           onResult: (entry) => recordRequest(entry),
           onClose: () => (openOp.value = null),
         }),
+
+        // Release notes (once per changelog id)
+        renderChangelog(),
 
         // Toasts
         h('div', { class: 'toasts' }, toasts.value.map((t) =>

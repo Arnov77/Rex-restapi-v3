@@ -14,8 +14,8 @@ Run from the project root:  python3 minify_dashboard_css.py
 import gzip
 import re
 
-SRC = 'dashboard/public/css/dashboard.css'
-OUT = 'dashboard/public/css/dashboard.min.css'
+SRC = 'css/dashboard.css'
+OUT = 'css/dashboard.min.css'
 
 src = open(SRC, encoding='utf-8').read()
 

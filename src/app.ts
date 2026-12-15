@@ -259,6 +259,8 @@ export async function buildApp(opts: BuildOpts = {}): Promise<FastifyInstance> {
   //=======[MAKERS]=======
   await app.register(tgstickerRoutes, { prefix: '/api/maker/tgsticker' });
   await app.register(bratRoutes, { prefix: '/api/maker/brat' });
+  // Kept at the old path too: existing bots and links point here.
+  await app.register(quoteRoutes, { prefix: '/api/maker/xquote' });
   await app.register(quoteRoutes, { prefix: '/api/maker/quote' });
   await app.register(iqcRoutes, { prefix: '/api/maker/iqc' });
   await app.register(qcRoutes, { prefix: '/api/maker/qc' });

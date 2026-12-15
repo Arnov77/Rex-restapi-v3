@@ -6,16 +6,16 @@ const quoteRoutes: FastifyPluginAsyncZod = async (app) => {
   // Per-minute rate-limit first, so a throttled request never consumes the
   // daily quota (counting costs a DB write).
   // Master keys bypass the quota check entirely.
-  const quota = app.quota({ message: 'Daily quote quota exceeded' });
+  const quota = app.quota({ message: 'Daily xquote quota exceeded' });
 
   // Quote is lighter than brat (single screenshot, no frame loop), but it
   // still spins up a browser page. Same bucket as brat/screenshot.
   const limit = app.rateLimit({
-    prefix: 'quote',
+    prefix: 'xquote',
     windowSec: 60,
     max: 5,
     keyGenerator: (req) => req.apiKey?.id ?? req.ip,
-    message: 'Too many quote requests',
+    message: 'Too many xquote requests',
   });
 
   app.get(
@@ -24,7 +24,7 @@ const quoteRoutes: FastifyPluginAsyncZod = async (app) => {
       preHandler: [limit, quota],
       schema: {
         tags: ['maker'],
-        summary: 'Render a Twitter-style quote card.',
+        summary: 'Render an X/Twitter-style post card (quote).',
         querystring: QuoteQuery,
       },
     },

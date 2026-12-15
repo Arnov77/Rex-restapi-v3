@@ -59,6 +59,11 @@ function makeApi(getKey) {
     addStickerPack: (body) => call('POST', '/api/admin/randomSticker/packs/', { body }),
     setStickerPackActive: (id, active) => call('PATCH', `/api/admin/randomSticker/packs/${id}`, { body: { active } }),
     deleteStickerPack: (id) => call('DELETE', `/api/admin/randomSticker/packs/${id}`),
+    // Changelog: read includes drafts; writes need the master key.
+    listChangelog: () => call('GET', '/api/changelog/all?limit=50&includeDrafts=true'),
+    createChangelog: (body) => call('POST', '/api/changelog/', { body }),
+    updateChangelog: (id, patch) => call('PATCH', `/api/changelog/${id}`, { body: patch }),
+    deleteChangelog: (id) => call('DELETE', `/api/changelog/${id}`),
   };
 }
 
@@ -677,6 +682,173 @@ const StickerPacksTab = {
 
 
 // ─────────────────────────────────────────────────────────────────────
+// Changelog tab — release notes for the dashboard bell / what's-new modal
+// ─────────────────────────────────────────────────────────────────────
+const ChangelogTab = {
+  name: 'ChangelogTab',
+  props: { api: { type: Object, required: true } },
+  emits: ['toast'],
+  setup(props, { emit }) {
+    const entries = ref([]);
+    const loading = ref(false);
+    const busy = ref(false);
+    const editingId = ref(null);
+    const form = reactive({ title: '', body: '', date: '', published: true });
+
+    async function load() {
+      loading.value = true;
+      try {
+        const r = await props.api.listChangelog();
+        entries.value = r.data || [];
+      } catch (err) {
+        emit('toast', { kind: 'err', text: `Load failed: ${err.message}` });
+      } finally { loading.value = false; }
+    }
+    onMounted(load);
+
+    function resetForm() {
+      editingId.value = null;
+      form.title = ''; form.body = ''; form.date = ''; form.published = true;
+    }
+
+    function startEdit(entry) {
+      editingId.value = entry.id;
+      form.title = entry.title || '';
+      form.body = entry.body || '';
+      form.date = entry.date || '';
+      form.published = entry.published !== false;
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    async function submit() {
+      const title = form.title.trim();
+      if (title.length < 3) { emit('toast', { kind: 'err', text: 'Judul minimal 3 karakter' }); return; }
+      busy.value = true;
+      const body = {
+        title,
+        body: form.body.trim() || undefined,
+        date: form.date.trim() || undefined,
+        published: form.published,
+      };
+      try {
+        if (editingId.value) {
+          await props.api.updateChangelog(editingId.value, body);
+          emit('toast', { kind: 'ok', text: 'Entri diperbarui' });
+        } else {
+          await props.api.createChangelog(body);
+          emit('toast', { kind: 'ok', text: 'Entri ditambahkan' });
+        }
+        resetForm();
+        load();
+      } catch (err) {
+        emit('toast', { kind: 'err', text: `Gagal menyimpan: ${err.message}` });
+      } finally { busy.value = false; }
+    }
+
+    async function togglePublish(entry) {
+      busy.value = true;
+      try {
+        await props.api.updateChangelog(entry.id, { published: !entry.published });
+        load();
+      } catch (err) {
+        emit('toast', { kind: 'err', text: `Gagal mengubah status: ${err.message}` });
+      } finally { busy.value = false; }
+    }
+
+    async function remove(entry) {
+      if (!confirm(`Hapus "${entry.title}"? Tidak bisa dibatalkan.`)) return;
+      busy.value = true;
+      try {
+        await props.api.deleteChangelog(entry.id);
+        emit('toast', { kind: 'ok', text: 'Entri dihapus' });
+        if (editingId.value === entry.id) resetForm();
+        load();
+      } catch (err) {
+        emit('toast', { kind: 'err', text: `Gagal menghapus: ${err.message}` });
+      } finally { busy.value = false; }
+    }
+
+    function fmtDate(s) { if (!s) return '—'; try { return new Date(s).toLocaleString(); } catch { return s; } }
+
+    return () => h('div', { style: 'display:flex;flex-direction:column;gap:12px' }, [
+      h('div', { class: 'card' }, [
+        h('h3', editingId.value ? 'Edit entri changelog' : 'Tambah entri changelog'),
+        h('p', { class: 'hint', style: 'margin:4px 0 12px' },
+          'Entri yang published tampil di lonceng dashboard dan modal "Yang baru di Rex API".'),
+        h('div', { class: 'toolbar' }, [
+          h('input', {
+            class: 'input grow', placeholder: 'Judul (wajib)',
+            value: form.title, onInput: (e) => (form.title = e.target.value),
+          }),
+          h('input', {
+            class: 'input', placeholder: 'Tanggal, mis. 15 Des 2026', style: 'max-width:200px',
+            value: form.date, onInput: (e) => (form.date = e.target.value),
+          }),
+        ]),
+        h('textarea', {
+          class: 'input', rows: 3, placeholder: 'Ringkasan (opsional)',
+          style: 'width:100%;margin-top:8px;resize:vertical',
+          value: form.body, onInput: (e) => (form.body = e.target.value),
+        }),
+        h('div', { class: 'toolbar', style: 'margin-top:10px' }, [
+          h('label', { style: 'display:flex;align-items:center;gap:6px;font-size:13px' }, [
+            h('input', {
+              type: 'checkbox', checked: form.published,
+              onChange: (e) => (form.published = e.target.checked),
+            }),
+            'Published',
+          ]),
+          h('div', { class: 'spacer' }),
+          editingId.value && h('button', { class: 'btn ghost', onClick: resetForm }, 'Batal'),
+          h('button', { class: 'btn primary', disabled: busy.value, onClick: submit },
+            busy.value ? 'Menyimpan…' : (editingId.value ? 'Simpan perubahan' : '+ Tambah')),
+        ]),
+      ]),
+
+      h('div', { class: 'toolbar' }, [
+        h('span', { class: 'count' },
+          `${entries.value.length} entri${loading.value ? ' · loading…' : ''}`),
+        h('div', { class: 'spacer' }),
+        h('button', { class: 'btn ghost', onClick: load }, 'Refresh'),
+      ]),
+
+      h('div', { class: 'keys-table-wrap' }, h('table', { class: 'keys' }, [
+        h('thead', {}, h('tr', {}, [
+          h('th', {}, 'Tanggal'), h('th', {}, 'Judul'), h('th', {}, 'Status'),
+          h('th', {}, 'Dibuat'), h('th', {}, 'Aksi'),
+        ])),
+        h('tbody', {},
+          entries.value.length === 0
+            ? h('tr', { class: 'empty-row' }, h('td', { colspan: 5 }, loading.value ? 'Loading…' : 'Belum ada entri.'))
+            : entries.value.map((e) => h('tr', { key: e.id }, [
+                h('td', {}, e.date || '—'),
+                h('td', {}, [
+                  h('div', { style: 'font-weight:500' }, e.title),
+                  e.body && h('div', { class: 'hint', style: 'margin-top:2px' }, e.body),
+                ]),
+                h('td', {}, h('span', {
+                  class: `badge ${e.published ? 'ok' : 'dim'}`,
+                }, e.published ? 'Published' : 'Draft')),
+                h('td', { title: fmtDate(e.created_at) }, fmtDate(e.created_at).split(',')[0]),
+                h('td', {}, h('div', { style: 'display:flex;gap:6px;flex-wrap:wrap' }, [
+                  h('button', { class: 'btn sm ghost', onClick: () => startEdit(e) }, 'Edit'),
+                  h('button', {
+                    class: 'btn sm ghost', disabled: busy.value,
+                    onClick: () => togglePublish(e),
+                  }, e.published ? 'Unpublish' : 'Publish'),
+                  h('button', {
+                    class: 'btn sm danger', disabled: busy.value,
+                    onClick: () => remove(e),
+                  }, 'Hapus'),
+                ])),
+              ])),
+        ),
+      ])),
+    ]);
+  },
+};
+
+// ─────────────────────────────────────────────────────────────────────
 // Root app — tabs: Keys | Users | Audit Log
 // ─────────────────────────────────────────────────────────────────────
 const App = {
@@ -712,6 +884,7 @@ const App = {
           h('button', { class: `btn ${activeTab.value === 'keys' ? 'primary' : 'ghost'}`, onClick: () => (activeTab.value = 'keys') }, 'API Keys'),
           h('button', { class: `btn ${activeTab.value === 'users' ? 'primary' : 'ghost'}`, onClick: () => (activeTab.value = 'users') }, 'Users'),
           h('button', { class: `btn ${activeTab.value === 'stickers' ? 'primary' : 'ghost'}`, onClick: () => (activeTab.value = 'stickers') }, 'Sticker Packs'),
+          h('button', { class: `btn ${activeTab.value === 'changelog' ? 'primary' : 'ghost'}`, onClick: () => (activeTab.value = 'changelog') }, 'Changelog'),
           h('button', { class: `btn ${activeTab.value === 'audit' ? 'primary' : 'ghost'}`, onClick: () => (activeTab.value = 'audit') }, 'Audit Log'),
         ]),
 
@@ -722,7 +895,9 @@ const App = {
             ? h(UsersTab, { api, key: masterKey.value, onToast: pushToast })
             : activeTab.value === 'stickers'
               ? h(StickerPacksTab, { api, key: masterKey.value, onToast: pushToast })
-              : h(AuditLogTab, { api, key: masterKey.value, onToast: pushToast }),
+              : activeTab.value === 'changelog'
+                ? h(ChangelogTab, { api, onToast: pushToast })
+                : h(AuditLogTab, { api, key: masterKey.value, onToast: pushToast }),
 
         renderToasts(toasts.value),
       ]);

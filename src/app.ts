@@ -120,6 +120,7 @@ import tiktokStalkRoutes from './modules/stalk/tiktok/tiktokStalk.routes.js';
 import meRoutes from './modules/me/me.routes.js';
 import auditLogRoutes from './modules/auditLog/auditLog.routes.js';
 import adminUsersRoutes from './modules/adminUsers/adminUsers.routes.js';
+import changelogRoutes from '@modules/changelog/changelog.routes.js';
 import { initShortStore, sweep as sweepShortLinks } from './modules/downloaders/_proxy/short-store.js';
 import { initLogger } from './shared/logger.js';
 import { getBrowser, shutdown as shutdownBrowser } from './shared/browser/browserManager.js';
@@ -336,6 +337,7 @@ export async function buildApp(opts: BuildOpts = {}): Promise<FastifyInstance> {
   await app.register(meRoutes, { prefix: '/api/me' });
   await app.register(auditLogRoutes, { prefix: '/api/keys/audit-log' });
   await app.register(adminUsersRoutes, { prefix: '/api/admin/users' });
+  await app.register(changelogRoutes, { prefix: '/api/changelog' });
 
   // Shortlink redirect
   const resolveAndRedirect = async (

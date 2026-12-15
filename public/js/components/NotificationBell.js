@@ -8,7 +8,7 @@
  */
 
 import { h, ref, computed, onMounted, onBeforeUnmount } from 'vue';
-import { CHANGELOG } from '../changelog.js';
+import { loadChangelog } from '../changelog.js';
 
 const LS_BELL_SEEN = 'rex.bellSeen';
 
@@ -19,7 +19,9 @@ export default {
     const seenId = ref(localStorage.getItem(LS_BELL_SEEN) || '');
     let rootEl = null;
 
-    const notices = computed(() => CHANGELOG.map((e) => ({
+    const entries = ref([]);
+
+    const notices = computed(() => entries.value.map((e) => ({
       id: e.id,
       date: e.date,
       title: e.title,
@@ -27,11 +29,22 @@ export default {
       extra: Math.max(0, e.items.length - 1),
     })));
 
+    // Loaded on mount so the dot is accurate before the panel is opened.
+    onMounted(async () => {
+      entries.value = await loadChangelog();
+    });
+
     const hasUnread = computed(() => notices.value.some((n) => n.id !== seenId.value));
 
-    function toggle() {
+    async function toggle() {
       open.value = !open.value;
-      if (open.value && notices.value[0]) {
+      if (!open.value) return;
+
+      // Refresh on open: an admin may have published while this tab sat idle.
+      const fresh = await loadChangelog();
+      if (fresh.length) entries.value = fresh;
+
+      if (notices.value[0]) {
         // Opening clears the dot: the list is in front of them now.
         seenId.value = notices.value[0].id;
         localStorage.setItem(LS_BELL_SEEN, seenId.value);

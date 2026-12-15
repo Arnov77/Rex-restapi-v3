@@ -50,7 +50,7 @@ import EndpointBrowser from './components/EndpointBrowser.js';
 import { useAuth } from './auth.js';
 import { useOpenApi } from './openapi.js';
 import { ApiClient } from './api.js';
-import { CHANGELOG, LATEST_CHANGELOG_ID } from './changelog.js';
+import { loadChangelog, latestId } from './changelog.js';
 
 // Lazy-only tabs: fetched on first navigation, not at page load.
 // (OverviewTab: ~20 KB — has the usage poller + chart; it isn't needed
@@ -148,6 +148,7 @@ const App = {
     const recent = ref(loadRecent());
     // Shown after mount, only when this release hasn't been acknowledged.
     const changelogOpen = ref(false);
+    const changelogEntries = ref([]);
 
     const toasts = ref([]); // { id, kind:'ok'|'err', text }
     let toastSeq = 0;
@@ -167,8 +168,9 @@ const App = {
 
     onMounted(async () => {
       // Changelog: one modal per release. localStorage holds the last id the
-      // visitor dismissed, so adding a new entry re-opens it for everyone.
-      if (localStorage.getItem(LS_CHANGELOG) !== LATEST_CHANGELOG_ID) {
+      // visitor dismissed, so publishing a new entry re-opens it for everyone.
+      changelogEntries.value = await loadChangelog();
+      if (localStorage.getItem(LS_CHANGELOG) !== latestId(changelogEntries.value)) {
         changelogOpen.value = true;
       }
       await openapi.load();
@@ -306,7 +308,7 @@ const App = {
 
     function dismissChangelog() {
       changelogOpen.value = false;
-      localStorage.setItem(LS_CHANGELOG, LATEST_CHANGELOG_ID);
+      localStorage.setItem(LS_CHANGELOG, latestId(changelogEntries.value));
     }
 
     /**
@@ -340,7 +342,7 @@ const App = {
             }, '\u2715'),
           ]),
           h('div', { class: 'modal-body changelog-body' },
-            CHANGELOG.map((entry) => h('section', { class: 'changelog-entry', key: entry.id }, [
+            changelogEntries.value.map((entry) => h('section', { class: 'changelog-entry', key: entry.id }, [
               h('div', { class: 'changelog-head' }, [
                 h('strong', { class: 'changelog-title' }, entry.title),
                 h('span', { class: 'changelog-date' }, entry.date),

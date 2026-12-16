@@ -1,0 +1,80 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="500" viewBox="0 0 1024 500">
+  <defs>
+    
+    <linearGradient id="brutal-join-bg" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#A3E635" />
+      <stop offset="50%" stop-color="#BEF264" />
+      <stop offset="100%" stop-color="#FACC15" />
+    </linearGradient>
+
+    
+    <pattern id="brutal-join-dots" x="0" y="0" width="26" height="26" patternUnits="userSpaceOnUse">
+      <circle cx="13" cy="13" r="4.5" fill="#4D7C0F" opacity="0.28" />
+    </pattern>
+
+    <clipPath id="brutal-join-card-clip">
+      <rect x="12" y="12" width="992" height="468" rx="30" />
+    </clipPath>
+
+    <clipPath id="brutal-join-avatar-clip">
+      <rect x="424" y="64" width="176" height="176" rx="26" />
+    </clipPath>
+  </defs>
+
+  
+  <rect x="22" y="22" width="992" height="468" rx="30" fill="#000000" />
+
+  
+  <g clip-path="url(#brutal-join-card-clip)">
+    <rect x="12" y="12" width="992" height="468" fill="url(#brutal-join-bg)" />
+    
+    <rect x="12" y="12" width="320" height="230" fill="url(#brutal-join-dots)" />
+    <rect x="700" y="12" width="304" height="230" fill="url(#brutal-join-dots)" />
+  </g>
+
+  
+  <rect x="12" y="12" width="992" height="468" rx="30" fill="none" stroke="#000000" stroke-width="8" />
+
+  
+  <g transform="translate(215, 165) rotate(-10)">
+    <rect x="-102" y="-44" width="204" height="92" rx="14" fill="#000000" transform="translate(8, 8)" />
+    <rect x="-102" y="-44" width="204" height="92" rx="14" fill="#FDE047" stroke="#000000" stroke-width="5" />
+    <text x="0" y="-4" text-anchor="middle" fill="#000000" font-family="&#39;Inter&#39;, &#39;Arial Black&#39;, sans-serif" font-size="28" font-weight="900">NEW</text>
+    <text x="0" y="30" text-anchor="middle" fill="#000000" font-family="&#39;Inter&#39;, &#39;Arial Black&#39;, sans-serif" font-size="28" font-weight="900">MEMBER!</text>
+  </g>
+
+  
+  <g transform="translate(808, 165) rotate(8)">
+    <rect x="-126" y="-44" width="252" height="92" rx="14" fill="#000000" transform="translate(8, 8)" />
+    <rect x="-126" y="-44" width="252" height="92" rx="14" fill="#FFFFFF" stroke="#000000" stroke-width="5" />
+    <text x="0" y="-4" text-anchor="middle" fill="#000000" font-family="&#39;Inter&#39;, &#39;Arial Black&#39;, sans-serif" font-size="25" font-weight="900">WELCOME TO</text>
+    <text x="0" y="30" text-anchor="middle" fill="#000000" font-family="&#39;Inter&#39;, &#39;Arial Black&#39;, sans-serif" font-size="25" font-weight="900">THE CLUB!</text>
+  </g>
+
+  
+  <rect x="434" y="74" width="176" height="176" rx="26" fill="#000000" />
+  <rect x="424" y="64" width="176" height="176" rx="26" fill="#ECFCCB" />
+  
+  {{AVATAR_START}}<g clip-path="url(#brutal-join-avatar-clip)">
+    <circle cx="512" cy="134" r="34" fill="#84CC16" />
+    <path d="M446 242 C446 196 476 178 512 178 C548 178 578 196 578 242 Z" fill="#84CC16" />
+  </g>{{AVATAR_END}}
+  
+  
+  <rect x="424" y="64" width="176" height="176" rx="26" fill="none" stroke="#000000" stroke-width="7" />
+
+  
+  <g text-anchor="middle" font-family="'Inter', 'Arial Black', sans-serif" font-size="62" font-weight="900" letter-spacing="1">
+    <text x="512" y="346" fill="#000000" stroke="#000000" stroke-width="14" stroke-linejoin="round">
+      {{HEADLINE}}
+    </text>
+    <text x="512" y="346" fill="#FFFFFF">
+      {{HEADLINE}}
+    </text>
+  </g>
+
+  
+  <text x="512" y="406" text-anchor="middle" fill="#18181B" font-family="&#39;Inter&#39;, &#39;Segoe UI&#39;, Arial, sans-serif" font-size="30" font-weight="700">
+    {{FOOTER}}
+  </text>
+</svg>

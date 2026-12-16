@@ -46,6 +46,7 @@ import amRoutes from './modules/tools/am/am.routes.js';
 //=========[Makers]========
 import bratRoutes from './modules/makers/brat/brat.routes.js';
 import quoteRoutes from './modules/makers/quote/quote.routes.js';
+import welcomeRoutes from './modules/makers/welcome/welcome.routes.js';
 import iqcRoutes from './modules/makers/iqc/iqc.routes.js';
 import qcRoutes from './modules/makers/qc/qc.routes.js';
 import miqRoutes from './modules/makers/miq/miq.routes.js';
@@ -265,6 +266,7 @@ export async function buildApp(opts: BuildOpts = {}): Promise<FastifyInstance> {
   // Kept at the old path too: existing bots and links point here.
   await app.register(quoteRoutes, { prefix: '/api/maker/xquote' });
   await app.register(quoteRoutes, { prefix: '/api/maker/quote' });
+  await app.register(welcomeRoutes, { prefix: '/api/maker/welcome' });
   await app.register(iqcRoutes, { prefix: '/api/maker/iqc' });
   await app.register(qcRoutes, { prefix: '/api/maker/qc' });
   await app.register(miqRoutes, { prefix: '/api/maker/miq' });

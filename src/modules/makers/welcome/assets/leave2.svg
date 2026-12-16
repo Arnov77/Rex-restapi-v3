@@ -1,0 +1,79 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="500" viewBox="0 0 1024 500">
+  <defs>
+    
+    <linearGradient id="brutal-leave-bg" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#FB7185" />
+      <stop offset="52%" stop-color="#F9A8D4" />
+      <stop offset="100%" stop-color="#93C5FD" />
+    </linearGradient>
+
+    
+    <pattern id="brutal-leave-dots" x="0" y="0" width="26" height="26" patternUnits="userSpaceOnUse">
+      <circle cx="13" cy="13" r="4.5" fill="#475569" opacity="0.25" />
+    </pattern>
+
+    <clipPath id="brutal-leave-card-clip">
+      <rect x="12" y="12" width="992" height="468" rx="30" />
+    </clipPath>
+
+    <clipPath id="brutal-leave-avatar-clip">
+      <rect x="424" y="64" width="176" height="176" rx="26" />
+    </clipPath>
+  </defs>
+
+  
+  <rect x="22" y="22" width="992" height="468" rx="30" fill="#000000" />
+
+  
+  <g clip-path="url(#brutal-leave-card-clip)">
+    <rect x="12" y="12" width="992" height="468" fill="url(#brutal-leave-bg)" />
+    
+    <rect x="12" y="260" width="320" height="220" fill="url(#brutal-leave-dots)" />
+    <rect x="700" y="12" width="304" height="230" fill="url(#brutal-leave-dots)" />
+  </g>
+
+  
+  <rect x="12" y="12" width="992" height="468" rx="30" fill="none" stroke="#000000" stroke-width="8" />
+
+  
+  <g transform="translate(215, 165) rotate(-12)">
+    <ellipse cx="0" cy="0" rx="112" ry="54" fill="#000000" transform="translate(8, 8)" />
+    <ellipse cx="0" cy="0" rx="112" ry="54" fill="#BFDBFE" stroke="#000000" stroke-width="5" />
+    <text x="0" y="-4" text-anchor="middle" fill="#000000" font-family="&#39;Inter&#39;, &#39;Arial Black&#39;, sans-serif" font-size="25" font-weight="900">SEE YOU</text>
+    <text x="0" y="28" text-anchor="middle" fill="#000000" font-family="&#39;Inter&#39;, &#39;Arial Black&#39;, sans-serif" font-size="25" font-weight="900">AROUND</text>
+  </g>
+
+  
+  <g transform="translate(808, 168) rotate(10)">
+    <rect x="-102" y="-36" width="204" height="72" rx="12" fill="#000000" transform="translate(8, 8)" />
+    <rect x="-102" y="-36" width="204" height="72" rx="12" fill="#FDA4AF" stroke="#000000" stroke-width="5" />
+    <text x="0" y="10" text-anchor="middle" fill="#000000" font-family="&#39;Inter&#39;, &#39;Arial Black&#39;, sans-serif" font-size="28" font-weight="900">BYE BYE!</text>
+  </g>
+
+  
+  <rect x="434" y="74" width="176" height="176" rx="26" fill="#000000" />
+  <rect x="424" y="64" width="176" height="176" rx="26" fill="#F1F5F9" />
+  
+  {{AVATAR_START}}<g clip-path="url(#brutal-leave-avatar-clip)">
+    <circle cx="512" cy="134" r="34" fill="#94A3B8" />
+    <path d="M446 242 C446 196 476 178 512 178 C548 178 578 196 578 242 Z" fill="#94A3B8" />
+  </g>{{AVATAR_END}}
+  
+  
+  <rect x="424" y="64" width="176" height="176" rx="26" fill="none" stroke="#000000" stroke-width="7" />
+
+  
+  <g text-anchor="middle" font-family="'Inter', 'Arial Black', sans-serif" font-size="62" font-weight="900" letter-spacing="1">
+    <text x="512" y="346" fill="#000000" stroke="#000000" stroke-width="14" stroke-linejoin="round">
+      {{HEADLINE}}
+    </text>
+    <text x="512" y="346" fill="#FFFFFF">
+      {{HEADLINE}}
+    </text>
+  </g>
+
+  
+  <text x="512" y="406" text-anchor="middle" fill="#18181B" font-family="&#39;Inter&#39;, &#39;Segoe UI&#39;, Arial, sans-serif" font-size="30" font-weight="700">
+    {{FOOTER}}
+  </text>
+</svg>

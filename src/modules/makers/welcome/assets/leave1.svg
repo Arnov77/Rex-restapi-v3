@@ -1,0 +1,78 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="500" viewBox="0 0 1024 500">
+  <defs>
+    
+    <linearGradient id="glass-leave-bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#9A8C84" />
+      <stop offset="50%" stop-color="#6F696B" />
+      <stop offset="100%" stop-color="#4A4952" />
+    </linearGradient>
+
+    <linearGradient id="glass-leave-frost" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.16" />
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0.04" />
+    </linearGradient>
+
+    <filter id="glass-leave-blur" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="55" />
+    </filter>
+
+    <filter id="glass-leave-shadow" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="10" stdDeviation="14" flood-color="#0F172A" flood-opacity="0.32" />
+    </filter>
+
+    
+    <filter id="glass-leave-gray">
+      <feColorMatrix type="saturate" values="0.25" />
+    </filter>
+
+    <clipPath id="glass-leave-card-clip">
+      <rect x="0" y="0" width="1024" height="500" rx="36" />
+    </clipPath>
+
+    <clipPath id="glass-leave-avatar-clip">
+      <circle cx="512" cy="164" r="82" />
+    </clipPath>
+  </defs>
+
+  <g clip-path="url(#glass-leave-card-clip)">
+    <rect width="1024" height="500" fill="url(#glass-leave-bg)" />
+
+    
+    <circle cx="220" cy="120" r="190" fill="#D6B5A3" opacity="0.35" filter="url(#glass-leave-blur)" />
+    <circle cx="820" cy="390" r="200" fill="#334155" opacity="0.55" filter="url(#glass-leave-blur)" />
+
+    
+    <rect x="20" y="20" width="984" height="460" rx="28" fill="url(#glass-leave-frost)" stroke="#FFFFFF" stroke-opacity="0.28" stroke-width="2" />
+  </g>
+
+  
+  <g filter="url(#glass-leave-shadow)">
+    <circle cx="512" cy="164" r="86" fill="#FFFFFF" />
+    <circle cx="512" cy="164" r="82" fill="#9B8983" />
+    
+    {{AVATAR_START}}<g clip-path="url(#glass-leave-avatar-clip)" fill="#FFFFFF" opacity="0.88">
+      <circle cx="512" cy="140" r="30" />
+      <path d="M446 246 C446 200 475 180 512 180 C549 180 578 200 578 246 Z" />
+    </g>{{AVATAR_END}}
+    
+    
+  </g>
+
+  
+  <g filter="url(#glass-leave-shadow)">
+    <circle cx="576" cy="222" r="24" fill="#FFFFFF" />
+    <path d="M572 212 H567 C565.5 212 564 213.5 564 215 V229 C564 230.5 565.5 232 567 232 H572" fill="none" stroke="#64748B" stroke-width="3.5" stroke-linecap="round" />
+    <path d="M573 222 H587 M582 217 L587 222 L582 227" fill="none" stroke="#64748B" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" />
+  </g>
+
+  
+  <text x="512" y="320" text-anchor="middle" fill="#FFFFFF" font-family="&#39;Inter&#39;, &#39;Segoe UI&#39;, Arial, sans-serif" font-size="52" font-weight="800" letter-spacing="-0.5">
+    {{HEADLINE}}
+  </text>
+  <text x="512" y="372" text-anchor="middle" fill="#FFFFFF" font-family="&#39;Inter&#39;, &#39;Segoe UI&#39;, Arial, sans-serif" font-size="32" font-weight="600" opacity="0.92">
+    {{SUBTITLE}}
+  </text>
+  <text x="512" y="422" text-anchor="middle" fill="#FFFFFF" font-family="&#39;Inter&#39;, &#39;Segoe UI&#39;, Arial, sans-serif" font-size="24" font-weight="400" opacity="0.78">
+    {{FOOTER}}
+  </text>
+</svg>

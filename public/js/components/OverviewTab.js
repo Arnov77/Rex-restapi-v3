@@ -396,7 +396,15 @@ export default {
           }, h('i', { class: 'bi bi-clipboard', 'aria-hidden': 'true' })),
         ]),
         noKeyCta.value
-          ? h('a', { class: 'btn primary full', href: '/register?next=/dashboard' }, 'Register to get a key')
+          ? (props.auth.isAuthenticated.value
+              // Logged in, key simply not cached here (new device, or a key
+              // created before the encryption key changed). Sending this user
+              // to /register is wrong — they already have an account.
+              ? h('button', {
+                  class: 'btn primary full',
+                  onClick: goToApiKeys,
+                }, 'Ambil API key saya')
+              : h('a', { class: 'btn primary full', href: '/register?next=/dashboard' }, 'Register to get a key'))
           : h('div', { class: 'quickstart-actions' }, [
               h('button', { class: 'btn primary full', onClick: openRegenModal }, 'Regenerate key'),
             ]),

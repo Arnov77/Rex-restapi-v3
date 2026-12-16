@@ -1079,6 +1079,10 @@ code, pre, .mono { font-family: var(--font-mono); }
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
   gap: 14px;
+  /* Cards keep their own height instead of stretching to the tallest in the
+     row. A stat card with one line of content next to Quick Start's code
+     block left a tall empty band under the short one. */
+  align-items: start;
 }
 .overview-grid .chart-card { grid-column: 1 / span 2; }
 .overview-grid .quickstart-card { grid-column: auto; }

@@ -133,7 +133,7 @@ export default {
         filtered.value.length === 0
           ? h('div', { class: 'empty' }, search.value
               ? 'No endpoints match your search.'
-              : 'No endpoints discovered. Is the OpenAPI spec at /docs/json reachable?',
+              : 'No endpoints discovered. The API spec could not be loaded — try reloading the page.',
             )
           : filtered.value.map((g) =>
               h('section', { class: 'group', key: g.tag }, [

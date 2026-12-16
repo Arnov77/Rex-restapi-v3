@@ -41,19 +41,53 @@ export default {
       return op ? `${op.method} ${op.path}` : '';
     }
 
+    /**
+     * Readable URL form: /api/maker/achievement/ with GET becomes
+     * `#endpoints/get/api/maker/achievement`. Slashes stay as they are instead
+     * of turning into %2F, and the method is lowercase, so a pasted link looks
+     * like a path rather than an encoded blob.
+     *
+     * The last segment is ambiguous (a path can end without a trailing slash),
+     * so the method is the FIRST segment and the rest is the path verbatim.
+     */
+    function opSlug(op) {
+      if (!op) return '';
+      const path = (op.path || '').replace(/^\/+/, '').replace(/\/+$/, '');
+      return `${op.method.toLowerCase()}/${path}`;
+    }
+
+    function opFromSlug(slug) {
+      if (!slug) return null;
+      const clean = slug.replace(/^\/+/, '');
+      const firstSlash = clean.indexOf('/');
+      const method = (firstSlash === -1 ? clean : clean.slice(0, firstSlash)).toUpperCase();
+      const rest = firstSlash === -1 ? '' : clean.slice(firstSlash + 1);
+
+      return visibleGroups()
+        .flatMap((g) => g.ops)
+        .find((o) => {
+          if (o.method !== method) return false;
+          const p = (o.path || '').replace(/^\/+/, '').replace(/\/+$/, '');
+          return p === rest;
+        }) ?? null;
+    }
+
     function readOpFromHash() {
       const h = window.location.hash;
       const at = h.indexOf('?op=');
       if (at === -1) return null;
+      // Supports the readable slug and the older percent-encoded "GET /path"
+      // form, so links already shared keep working.
       const raw = decodeURIComponent(h.slice(at + 4));
-      return visibleGroups()
-        .flatMap((g) => g.ops)
-        .find((o) => opKey(o) === raw) ?? null;
+      return opFromSlug(raw) ?? (() => {
+        const byKey = visibleGroups().flatMap((g) => g.ops).find((o) => opKey(o) === raw);
+        return byKey ?? null;
+      })();
     }
 
     function writeOpToHash(op) {
       const base = window.location.hash.split('?')[0] || '#endpoints';
-      const next = op ? `${base}?op=${encodeURIComponent(opKey(op))}` : base;
+      const next = op ? `${base}?op=${opSlug(op)}` : base;
       if (window.location.hash !== next) {
         history.replaceState(null, '', next);
       }

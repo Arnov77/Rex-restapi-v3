@@ -24,8 +24,18 @@ async function load() {
   state.loading = true;
   state.error = null;
   try {
-    const res = await fetch('/internal/openapi/json');
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const res = await fetch('/internal/openapi/json', { headers: { accept: 'application/json' } });
+    if (!res.ok) throw new Error(`HTTP ${res.status} from the API spec endpoint`);
+
+    // A redirect or a stale proxy can hand back HTML; JSON.parse would then
+    // report a confusing '<!DOCTYPE' error. Detect and say what happened.
+    const type = res.headers.get('content-type') ?? '';
+    if (!type.includes('json')) {
+      throw new Error(
+        `Expected JSON but got ${type.split(';')[0] || 'an unknown type'} — ` +
+        'the API spec endpoint is not responding correctly.',
+      );
+    }
     state.spec = await res.json();
   } catch (err) {
     state.error = err.message;
@@ -69,9 +79,9 @@ function deref(value, root, depth = 0) {
  * Tags come from each route's own `tags: [...]` schema field; the
  * authoritative list of tags (with descriptions) lives in
  * src/plugins/swagger.ts. Not duplicated here — grepping route files or
- * hitting /docs/json is the source of truth if it's ever unclear.
+ * hitting /internal/openapi/json is the source of truth if it's ever unclear.
  *
- * The backend hides auth/me/api-keys from /docs/json with `hide: true`,
+ * The backend hides auth/me/api-keys from the document with `hide: true`,
  * so we don't filter them here — anything that shows up is intended to
  * be in the playground. Operations without a tag fall into a synthetic
  * "other" bucket; today nothing should land there.

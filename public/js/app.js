@@ -376,7 +376,7 @@ const App = {
       // consumer). The banner doubles as a retry — click it to reload.
       if (openapi.state.error && activeTag.value === '') {
         return h('div', { class: 'empty' }, [
-          'Failed to load the API spec: ' + openapi.state.error,
+          'Failed to load the API spec: ' + openapi.state.error + ' — if you just updated the dashboard, do a hard refresh (Ctrl+Shift+R). ',
           ' ',
           h('a', { href: '#', onClick: (e) => { e.preventDefault(); void openapi.load(); }, style: 'color:var(--accent)' }, 'Retry'),
         ]);

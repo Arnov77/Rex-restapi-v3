@@ -384,7 +384,13 @@ export async function buildApp(opts: BuildOpts = {}): Promise<FastifyInstance> {
     app.get(
       `/${page}`,
       { schema: { hide: true } },
-      (_req, reply) => reply.sendFile(`${page}.html`),
+      (_req, reply) => {
+        // The shell references versioned-at-deploy assets; caching it hides
+        // every later deploy behind a stale copy (a stale dashboard kept
+        // calling the retired /docs/json and showed a JSON parse error).
+        reply.header('cache-control', 'no-cache, must-revalidate');
+        return reply.sendFile(`${page}.html`);
+      },
     );
   }
 

@@ -368,6 +368,17 @@ export async function buildApp(opts: BuildOpts = {}): Promise<FastifyInstance> {
     wildcard: false,
   });
 
+  // /docs used to be the Swagger UI. It is retired (the dashboard is the only
+  // endpoint browser), but old links and bookmarks still point here — send
+  // them to the dashboard instead of a dead end. 301 so search engines and
+  // browsers update their copy.
+  app.get('/docs', { schema: { hide: true } }, (_req, reply) =>
+    reply.redirect('/dashboard#endpoints', 301),
+  );
+  app.get('/docs/*', { schema: { hide: true } }, (_req, reply) =>
+    reply.redirect('/dashboard#endpoints', 301),
+  );
+
   const HTML_PAGES = ['dashboard', 'login', 'admin', 'privacy', 'terms', 'reset'] as const;
   for (const page of HTML_PAGES) {
     app.get(

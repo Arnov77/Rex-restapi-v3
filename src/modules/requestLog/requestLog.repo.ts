@@ -33,6 +33,10 @@ export interface RequestLogRow extends RequestLogEntry {
 /** Paths that must never be logged: noise, or actively sensitive. */
 const IGNORED_PREFIXES = [
   '/api/health',
+  // Self-service traffic the dashboard makes on its own behalf — polling
+  // /api/me/usage, /api/me, the request list itself. Logging those fills the
+  // panel with the act of reading the panel and pushes real calls out.
+  '/api/me/',
   '/internal/',
   '/docs',
   '/assets/',

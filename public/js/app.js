@@ -164,9 +164,49 @@ const App = {
     function recordRequest(entry) {
       pushRecent(entry);
       recent.value = loadRecent();
+      // Pull the server row once the request has been written.
+      setTimeout(() => void loadServerRecent(), 1200);
+    }
+
+    /**
+     * Recent requests come from the server now.
+     *
+     * Until the request_log table existed, this panel was a localStorage
+     * mirror of playground clicks — a request from a bot never appeared, which
+     * read as the log being broken. /api/me/requests returns the real thing;
+     * the local list stays as an instant optimistic entry so the panel reacts
+     * the moment a request is sent, before the round-trip completes.
+     */
+    async function loadServerRecent() {
+      if (!auth.isAuthenticated.value) return;
+      try {
+        if (!auth.state.jwt) return;
+        const res = await fetch('/api/me/requests/?limit=12', {
+          headers: {
+            accept: 'application/json',
+            Authorization: `Bearer ${auth.state.jwt}`,
+          },
+        });
+        if (!res.ok) return;
+        const json = await res.json();
+        const rows = Array.isArray(json?.data) ? json.data : [];
+        if (!rows.length) return;
+
+        recent.value = rows.map((r) => ({
+          method: r.method,
+          path: r.path,
+          status: r.status,
+          elapsedMs: r.durationMs,
+          ts: Date.parse(r.createdAt) || Date.now(),
+          server: true,
+        }));
+      } catch {
+        // Offline or the endpoint is not deployed yet: the local log still shows.
+      }
     }
 
     onMounted(async () => {
+      void loadServerRecent();
       // Changelog: one modal per release. localStorage holds the last id the
       // visitor dismissed, so publishing a new entry re-opens it for everyone.
       changelogEntries.value = await loadChangelog();

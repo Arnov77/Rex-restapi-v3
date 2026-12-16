@@ -10,6 +10,7 @@ import { loadEnv } from './config/env.js';
 import errorHandler from './plugins/errorHandler.js';
 import supabasePlugin from './plugins/supabase.js';
 import swaggerPlugin from './plugins/swagger.js';
+import requestLogPlugin from './plugins/requestLog.js';
 import authPlugin from './plugins/auth.js';
 import rateLimitPlugin from './plugins/rateLimit.js';
 import quotaPlugin from './plugins/quota.js';
@@ -121,6 +122,7 @@ import meRoutes from './modules/me/me.routes.js';
 import auditLogRoutes from './modules/auditLog/auditLog.routes.js';
 import adminUsersRoutes from './modules/adminUsers/adminUsers.routes.js';
 import changelogRoutes from '@modules/changelog/changelog.routes.js';
+import requestLogRoutes from '@modules/requestLog/requestLog.routes.js';
 import { initShortStore, sweep as sweepShortLinks } from './modules/downloaders/_proxy/short-store.js';
 import { initLogger } from './shared/logger.js';
 import { getBrowser, shutdown as shutdownBrowser } from './shared/browser/browserManager.js';
@@ -219,6 +221,7 @@ export async function buildApp(opts: BuildOpts = {}): Promise<FastifyInstance> {
   // Modules without a Fastify handle log through the app logger, not console.
   initLogger(app.log);
   await app.register(swaggerPlugin);
+  await app.register(requestLogPlugin);
   await app.register(authPlugin);
   await app.register(rateLimitPlugin);
   await app.register(quotaPlugin);
@@ -340,6 +343,7 @@ export async function buildApp(opts: BuildOpts = {}): Promise<FastifyInstance> {
   await app.register(auditLogRoutes, { prefix: '/api/keys/audit-log' });
   await app.register(adminUsersRoutes, { prefix: '/api/admin/users' });
   await app.register(changelogRoutes, { prefix: '/api/changelog' });
+  await app.register(requestLogRoutes, { prefix: '/api/me/requests' });
 
   // Shortlink redirect
   const resolveAndRedirect = async (

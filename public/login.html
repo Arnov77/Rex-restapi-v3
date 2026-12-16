@@ -4,7 +4,7 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>Masuk — Rex API</title>
-<meta name="description" content="Masuk ke Rex API untuk mengambil API key dan membuka kuota 150 request per hari." />
+<meta name="description" content="Masuk ke Rex API untuk mengambil API key dan membuka kuota 500 request per hari." />
 <meta name="robots" content="noindex" />
 <meta name="theme-color" content="#F7F6F3" media="(prefers-color-scheme: light)" />
 <meta name="theme-color" content="#14130F" media="(prefers-color-scheme: dark)" />
@@ -186,7 +186,7 @@ button.submit:disabled{opacity:.55;cursor:not-allowed}
 
   <aside class="aside">
     <div class="kicker">Setelah masuk</div>
-    <h2>Kuota naik jadi 150 request per hari.</h2>
+    <h2>Kuota naik jadi 500 request per hari.</h2>
 
     <div class="perks">
       <div class="perk">
@@ -313,7 +313,7 @@ button.submit:disabled{opacity:.55;cursor:not-allowed}
     h1.textContent = isLogin ? 'Masuk ke akunmu' : 'Buat akun baru';
     sub.innerHTML = isLogin
       ? 'Belum punya akun? <a href="#daftar" id="to-register">Daftar gratis</a>'
-      : 'Gratis 150 request per hari. Tanpa kartu kredit.';
+      : 'Gratis 500 request per hari. Tanpa kartu kredit.';
     if (isLogin) {
       var link = document.getElementById('to-register');
       if (link) link.addEventListener('click', function (e) { e.preventDefault(); showTab('register'); });

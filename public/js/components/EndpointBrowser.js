@@ -6,7 +6,7 @@
  * on arrival.
  */
 
-import { h, ref, watch } from 'vue';
+import { h, ref, watch, onMounted } from 'vue';
 import EndpointTree from './EndpointTree.js';
 import EndpointDetail from './EndpointDetail.js';
 
@@ -29,21 +29,63 @@ export default {
         : props.groups;
     }
 
-    // Land on something useful: first op of the first visible folder.
+    /**
+     * The open endpoint survives a reload.
+     *
+     * The selection lives in the URL hash (`#endpoints?op=GET /api/x`), so a
+     * refresh, a shared link and the back button all land on the same endpoint
+     * instead of snapping back to the first one. Array order everywhere, so
+     * lookups are safe even when the spec reloads.
+     */
+    function opKey(op) {
+      return op ? `${op.method} ${op.path}` : '';
+    }
+
+    function readOpFromHash() {
+      const h = window.location.hash;
+      const at = h.indexOf('?op=');
+      if (at === -1) return null;
+      const raw = decodeURIComponent(h.slice(at + 4));
+      return visibleGroups()
+        .flatMap((g) => g.ops)
+        .find((o) => opKey(o) === raw) ?? null;
+    }
+
+    function writeOpToHash(op) {
+      const base = window.location.hash.split('?')[0] || '#endpoints';
+      const next = op ? `${base}?op=${encodeURIComponent(opKey(op))}` : base;
+      if (window.location.hash !== next) {
+        history.replaceState(null, '', next);
+      }
+    }
+
+    // Land on the endpoint from the URL, else the first op of the first folder.
     function pickDefault() {
+      const fromHash = readOpFromHash();
+      if (fromHash) { selected.value = fromHash; return; }
+
       const g = visibleGroups()[0];
       const first = g && g.ops[0];
       if (!first) { selected.value = null; return; }
+
       const stillThere = selected.value
         && visibleGroups().some((grp) => grp.ops.some(
-          (o) => o.method === selected.value.method && o.path === selected.value.path));
+          (o) => opKey(o) === opKey(selected.value)));
       if (!stillThere) selected.value = first;
     }
     watch(() => [props.activeTag, props.groups.length], pickDefault, { immediate: true });
 
+    // Back/forward within the dashboard, or a pasted link.
+    function onHashChange() {
+      const fromHash = readOpFromHash();
+      if (fromHash) { selected.value = fromHash; mobileView.value = 'detail'; }
+    }
+    onMounted(() => window.addEventListener('hashchange', onHashChange));
+
     function onSelect(op) {
       selected.value = op;
       mobileView.value = 'detail';
+      writeOpToHash(op);
     }
 
     return () =>

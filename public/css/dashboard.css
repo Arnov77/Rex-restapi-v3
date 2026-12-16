@@ -1077,24 +1077,16 @@ code, pre, .mono { font-family: var(--font-mono); }
 /* ── Overview tab ────────────────────────────────────────────────── */
 .overview-grid {
   display: grid;
-  /* Three stat cards + Quick Start form row 1; chart (2 cols) + recent log
-     form row 2. auto-fit was the trap: with align-items:start the tall Quick
-     Start card no longer stretches its row, so the chart got pushed to the
-     next row and left a hole. Explicit tracks remove the guesswork. */
-  grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(240px, 1.15fr);
-  align-items: start;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
   gap: 14px;
+  /* Cards keep their own height instead of stretching to the tallest in the
+     row. A stat card with one line of content next to Quick Start's code
+     block left a tall empty band under the short one. */
+  align-items: start;
 }
 .overview-grid .chart-card { grid-column: 1 / span 2; }
-.overview-grid .quickstart-card { grid-column: 4; grid-row: 1 / span 2; }
-@media (max-width: 1100px) {
-  /* Below this width four tracks get too narrow; two is honest. */
-  .overview-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .overview-grid .chart-card { grid-column: 1 / -1; }
-  .overview-grid .quickstart-card { grid-column: auto; grid-row: auto; }
-}
+.overview-grid .quickstart-card { grid-column: auto; }
 @media (max-width: 860px) {
-  .overview-grid { grid-template-columns: 1fr; }
   .overview-grid .chart-card { grid-column: auto; }
 }
 

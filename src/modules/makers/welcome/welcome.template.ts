@@ -96,7 +96,7 @@ export function renderWelcomeSvg(opts: WelcomeCardOptions): string {
     const greeting = opts.name.toUpperCase();
     const [g1, g2] = greeting.split(/\s+/, 2);
     svg = svg
-      .replace(/\{\{HEADLINE\}\}/g, v(person.toUpperCase() || opts.name.toUpperCase()))
+      .replace(/\{\{NAME\}\}/g, v(person.toUpperCase() || opts.name.toUpperCase()))
       .replace(/\{\{GREETING\}\}/g, v(g1 ?? greeting))
       .replace(/\{\{GREETING2\}\}/g, v(g2 ?? ''));
   }

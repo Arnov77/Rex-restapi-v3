@@ -118,9 +118,8 @@ export default {
 
     const points = computed(() => chartPoints(props.recent));
 
-    // One clock for two consumers: the relative ages ("3h ago") and the quota
-    // reset countdown. Ages are computed at render time, so without a tick a
-    // static list freezes at whatever "3h ago" meant when the page loaded.
+    // Ages are computed at render time, so a static list would freeze at
+    // whatever "3h ago" meant when the page loaded. A tick keeps them honest.
     const nowTick = ref(Date.now());
     let tick = null;
     onMounted(() => { tick = setInterval(() => (nowTick.value = Date.now()), 30_000); });
@@ -235,9 +234,10 @@ export default {
     // simply the next UTC midnight. Computed here rather than fetched: no
     // endpoint exposes it, and the browser already knows the current time.
 
-    // nowTick already exists above (shared by the age labels and this reset
-    // countdown) — declaring it twice broke the whole module with a parse
-    // error, which blanked the Overview tab.
+    const nowTick = ref(Date.now());
+    let resetTimer = null;
+    onMounted(() => { resetTimer = setInterval(() => (nowTick.value = Date.now()), 30000); });
+    onBeforeUnmount(() => { if (resetTimer) clearInterval(resetTimer); });
 
     const resetsIn = computed(() => {
       const now = new Date(nowTick.value);

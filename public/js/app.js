@@ -339,7 +339,13 @@ const App = {
               h('span', { class: 'onboarding-hint' }, item.hint),
             ]),
             item.action
-              ? h('a', { class: 'btn sm primary', href: item.action, target: '_blank', rel: 'noopener', onClick: onboardingMarkExplored }, 'Explore endpoints')
+              ? h('button', {
+                  class: 'btn sm primary',
+                  onClick: () => {
+                    onboardingMarkExplored();
+                    onSelectTag('');
+                  },
+                }, 'Explore endpoints')
               : h('span', { class: 'onboarding-action' }, item.done ? 'Done' : ''),
           ]),
         )),
@@ -399,7 +405,16 @@ const App = {
             ])),
           ),
           h('div', { class: 'modal-foot' }, [
-            h('a', { class: 'btn', href: '/dashboard#endpoints', target: '_blank', rel: 'noopener' }, 'Jelajahi endpoint'),
+            h('button', {
+              class: 'btn',
+              onClick: () => {
+                // Same tab: dismiss the modal (which also records the release
+                // as seen), then switch to the endpoint tab in place. Opening
+                // a second tab left the modal sitting open behind it.
+                dismissChangelog();
+                onSelectTag('');
+              },
+            }, 'Jelajahi endpoint'),
             h('button', { class: 'btn primary', onClick: dismissChangelog }, 'Mengerti'),
           ]),
         ]),

@@ -111,12 +111,12 @@ button.submit:disabled{opacity:.55;cursor:not-allowed}
 .perk svg{flex-shrink:0;margin-top:2px;color:var(--accent)}
 .perk b{display:block;font-size:14.5px;font-weight:600}
 .perk span{display:block;font-size:13px;line-height:1.65;color:var(--text);margin-top:3px}
-.snippet{margin-top:36px;background:var(--ink);border-radius:12px;padding:16px;font-family:var(--mono);font-size:11.5px;line-height:1.85;color:var(--on-ink);max-width:420px;overflow-x:auto}
-/* --ink is the INVERSE surface (dark in light mode, light in dark mode), so the
-   foreground must be its inverse partner (--on-ink), not a normal text token.
-   Using --text here made the block unreadable in both modes. */
-.snippet .p{color:var(--accent)}
-.snippet .s{color:var(--on-ink);font-weight:600;opacity:.9}
+.snippet{margin-top:36px;background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:16px;font-family:var(--mono);font-size:11.5px;line-height:1.85;color:var(--text);max-width:420px;overflow-x:auto}
+/* A code block belongs on the theme's own surface, not on the inverted --ink.
+   --ink made this card glow pale cream on the dark page, which reads as a
+   mistake next to the rest of the page. */
+.snippet .p{color:var(--accent);font-weight:600}
+.snippet .s{color:var(--accent);font-weight:600}
 
 [hidden]{display:none !important}
 </style>

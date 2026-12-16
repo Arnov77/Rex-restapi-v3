@@ -78,10 +78,30 @@ export function renderWelcomeSvg(opts: WelcomeCardOptions): string {
   const { svg: source, clip } = loadSvg(opts.kind, opts.template);
   const v = (s: string | undefined) => esc(s ?? '');
 
-  let svg = source
-    .replace(/\{\{HEADLINE\}\}/g, v(opts.template === 2 ? opts.name.toUpperCase() : opts.name))
-    .replace(/\{\{SUBTITLE\}\}/g, v(opts.subtitle))
-    .replace(/\{\{FOOTER\}\}/g, v(opts.footer));
+  // Template 1 has three stacked lines (greeting / person / footer). Template 2
+  // has only two: its big outlined line IS the person's name, so the greeting
+  // goes into the badge-style headline and the name takes the big line.
+  // `name` is the greeting ("Selamat Datang!"), `subtitle` is the person.
+  // Template 1 stacks three lines, so each maps to its own slot. Template 2
+  // has a big outlined line for the PERSON and two corner badges that carry
+  // the greeting, so the greeting goes there instead of being dropped.
+  const person = opts.subtitle ?? '';
+  let svg = source;
+
+  if (opts.template === 1) {
+    svg = svg
+      .replace(/\{\{HEADLINE\}\}/g, v(opts.name))
+      .replace(/\{\{SUBTITLE\}\}/g, v(person));
+  } else {
+    const greeting = opts.name.toUpperCase();
+    const [g1, g2] = greeting.split(/\s+/, 2);
+    svg = svg
+      .replace(/\{\{HEADLINE\}\}/g, v(person.toUpperCase() || opts.name.toUpperCase()))
+      .replace(/\{\{GREETING\}\}/g, v(g1 ?? greeting))
+      .replace(/\{\{GREETING2\}\}/g, v(g2 ?? ''));
+  }
+
+  svg = svg.replace(/\{\{FOOTER\}\}/g, v(opts.footer));
 
   // leave2.svg already carries its own badge wording (SEE YOU AROUND / BYE
   // BYE!), so no badge substitution is needed — only the text tokens differ.

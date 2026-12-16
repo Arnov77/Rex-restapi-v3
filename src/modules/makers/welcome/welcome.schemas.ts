@@ -15,9 +15,9 @@ export const WelcomeQuery = z.object({
   template: z.enum(['1', '2']).default('1')
     .describe('1 = glassmorphism, 2 = neo-brutalist.'),
   name: z.string().trim().min(1).max(40)
-    .describe('Nama yang ditonjolkan (headline).'),
+    .describe('Teks sambutan di baris besar, mis. "Selamat Datang!" atau "Sampai Jumpa!".'),
   subtitle: z.string().trim().max(60).optional()
-    .describe('Baris kedua di bawah headline (template 1).'),
+    .describe('Nama orang yang masuk/keluar, mis. "Amanda Putri".'),
   footer: z.string().trim().max(80).optional()
     .describe('Baris ketiga / info komunitas, mis. "Welcome to Dev Community • 85 Members".'),
   avatar: z.string().url().max(2048).optional()

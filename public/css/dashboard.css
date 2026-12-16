@@ -1564,7 +1564,10 @@ code, pre, .mono { font-family: var(--font-mono); }
 .brand-name,.main-title,.card-title,.stat-value,.detail-title,.modal-head h2,.sec{font-family:'Bricolage Grotesque',var(--font-sans);font-weight:700;letter-spacing:-.03em}
 .layout-no-sidebar{grid-template-columns:1fr}
 .layout-no-sidebar>.sidebar{display:none}
-.layout-no-sidebar .main{padding:12px 14px 28px}
+.layout-no-sidebar .main{max-width:none;padding:16px 20px 32px}
+/* Without this the content stays capped at .main's 1180px even though the
+   sidebar is gone, leaving a dead strip on the right of every tab at wide
+   viewports. Restored from 9fbf9a2. */
 .layout-no-sidebar .browser{min-height:calc(100dvh - 130px)}
 .topbar-right{margin-left:auto;display:flex;align-items:center;gap:12px}
 .topbar-quota{display:none}

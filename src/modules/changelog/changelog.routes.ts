@@ -19,8 +19,10 @@ const changelogRoutes: FastifyPluginAsyncZod = async (app) => {
     '/',
     {
       schema: {
-        tags: ['changelog'],
-        summary: 'Release notes shown in the dashboard bell.',
+        // Internal surface: read by the dashboard bell and the what's-new
+        // modal. Hidden from the generated spec so it does not show up in the
+        // endpoint browser — users have no reason to call it.
+        hide: true,
         querystring: ListChangelogQuery,
       },
     },

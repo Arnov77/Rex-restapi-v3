@@ -1512,7 +1512,13 @@ code, pre, .mono { font-family: var(--font-mono); }
 .file-picker-drop{transition:border-color .15s,background .15s}
 .file-picker-drop.drag-over{border-color:var(--accent);background:var(--accent-soft)}
 .file-picker-drop.drag-over .file-picker-btn{background:var(--accent);color:#fff;border-color:var(--accent)}
-.browser{grid-template-columns:1fr;min-height:0}
+.browser{display:grid;grid-template-columns:minmax(260px,340px) minmax(0,1fr);min-height:0}
+/* The sidebar is gone but the tree/detail split still needs two columns:
+   with one column the detail pane is pushed below the full-height tree and
+   appears to be missing. Stack them only on narrow viewports. */
+@media (max-width:860px){
+  .browser{grid-template-columns:1fr}
+}
 .browser-tree{border-right:0;border-bottom:1px solid var(--b-1)}
 .browser-detail{display:flex;flex-direction:column;min-width:0;min-height:0}
 .browser-back{display:block;width:100%;text-align:left;padding:12px 16px;background:var(--bg-1);border:0;border-bottom:1px solid var(--b-1);color:var(--accent);font-family:inherit;font-size:13.5px;font-weight:500;cursor:pointer}
@@ -1553,8 +1559,10 @@ code, pre, .mono { font-family: var(--font-mono); }
 .detail-send{width:100%;margin-top:6px}
 .detail-result{min-width:0}
 .detail-result-empty{border:1px dashed var(--b-1);border-radius:var(--r);padding:36px 20px;text-align:center;font-size:12.5px;color:var(--fg-dim)}
-.browser.show-detail .browser-tree{display:none}
-.browser:not(.show-detail) .browser-detail{display:none}
+@media (max-width:860px){
+  .browser.show-detail .browser-tree{display:none}
+  .browser:not(.show-detail) .browser-detail{display:none}
+}
 .brand-name,.main-title,.card-title,.stat-value,.detail-title,.modal-head h2,.sec{font-family:'Bricolage Grotesque',var(--font-sans);font-weight:700;letter-spacing:-.03em}
 .layout-no-sidebar{grid-template-columns:1fr}
 .layout-no-sidebar>.sidebar{display:none}

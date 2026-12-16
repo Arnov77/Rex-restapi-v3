@@ -1,6 +1,5 @@
 import fp from 'fastify-plugin';
 import swagger from '@fastify/swagger';
-import swaggerUi from '@fastify/swagger-ui';
 import { jsonSchemaTransform } from 'fastify-type-provider-zod';
 import { mlbbDex } from '@shared/utils/mlbbdex.js';
 import { MINECRAFT_ICONS } from '../modules/makers/achievement/achievement.schemas.js';
@@ -237,13 +236,18 @@ export default fp(
       },
     });
 
-    await app.register(swaggerUi, {
-      routePrefix: '/docs',
-      uiConfig: {
-        docExpansion: 'list',
-        deepLinking: true,
-      },
-    });
+    // The document is generated in memory; expose it on an internal path for
+    // the dashboard's endpoint browser. /docs itself stays a 404 (app.ts).
+    app.get('/internal/openapi/json', { schema: { hide: true } }, async () => app.swagger());
+
+    // The Swagger UI is deliberately NOT served: the dashboard is the only
+    // documented surface. The generated document still has to exist because
+    // the dashboard fetches it to build its endpoint browser, so it is exposed
+    // on an internal path and /docs returns 404 (see app.ts).
+    //
+    // Serving it here would put routePrefix back at '/docs' — do not. If the
+    // UI is ever wanted again for local work, register swaggerUi behind a
+    // dev-only check rather than restoring this block as-is.
   },
   { name: 'swagger', dependencies: [] },
 );

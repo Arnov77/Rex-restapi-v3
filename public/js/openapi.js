@@ -1,7 +1,7 @@
 /**
  * useOpenApi() — load and shape the backend's OpenAPI spec.
  *
- * Fastify-Swagger generates `/docs/json` from the Zod schemas attached to
+ * Fastify-Swagger generates `/internal/openapi/json` from the Zod schemas
  * each route. We fetch it once, group operations by tag (matching the
  * sidebar nav), and resolve every $ref so consumers don't have to walk
  * the spec manually.
@@ -24,7 +24,7 @@ async function load() {
   state.loading = true;
   state.error = null;
   try {
-    const res = await fetch('/docs/json');
+    const res = await fetch('/internal/openapi/json');
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     state.spec = await res.json();
   } catch (err) {

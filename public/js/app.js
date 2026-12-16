@@ -26,7 +26,7 @@
  *
  * Composables / child components:
  *   useAuth()          — login/logout/regenerate state, persisted in localStorage
- *   useOpenApi()       — fetches /docs/json once, exposes grouped operations
+ *   useOpenApi()       — fetches /internal/openapi/json once, exposes grouped operations
  *   UserMenu           — account menu in the topbar
  *   EndpointList       — searchable grid of operation cards
  *   TryItModal         — schema-driven form + result pane
@@ -122,7 +122,7 @@ function checklistState(auth, recentCount) {
     items: [
       { id: 'copyKey', title: 'Copy your API key', hint: 'Open the API Keys tab and copy your key to the clipboard.', done: !!auth.state.apiKey },
       { id: 'firstCall', title: 'Make your first request', hint: 'Try any endpoint from the playground — we\u2019ll log it here automatically.', done: recentCount > 0 },
-      { id: 'explored', title: 'Explore the documentation', hint: 'Read the full reference to see every parameter and example.', done: false, action: '/docs' },
+      { id: 'explored', title: 'Explore the documentation', hint: 'Open the endpoint browser to see every parameter and example.', done: false, action: '/dashboard#endpoints' },
     ],
   };
 }
@@ -299,7 +299,7 @@ const App = {
               h('span', { class: 'onboarding-hint' }, item.hint),
             ]),
             item.action
-              ? h('a', { class: 'btn sm primary', href: item.action, target: '_blank', rel: 'noopener', onClick: onboardingMarkExplored }, 'View docs')
+              ? h('a', { class: 'btn sm primary', href: item.action, target: '_blank', rel: 'noopener', onClick: onboardingMarkExplored }, 'Explore endpoints')
               : h('span', { class: 'onboarding-action' }, item.done ? 'Done' : ''),
           ]),
         )),
@@ -359,7 +359,7 @@ const App = {
             ])),
           ),
           h('div', { class: 'modal-foot' }, [
-            h('a', { class: 'btn', href: '/docs', target: '_blank', rel: 'noopener' }, 'Buka dokumentasi'),
+            h('a', { class: 'btn', href: '/dashboard#endpoints', target: '_blank', rel: 'noopener' }, 'Jelajahi endpoint'),
             h('button', { class: 'btn primary', onClick: dismissChangelog }, 'Mengerti'),
           ]),
         ]),
@@ -376,7 +376,7 @@ const App = {
       // consumer). The banner doubles as a retry — click it to reload.
       if (openapi.state.error && activeTag.value === '') {
         return h('div', { class: 'empty' }, [
-          'Failed to load /docs/json: ' + openapi.state.error,
+          'Failed to load the API spec: ' + openapi.state.error,
           ' ',
           h('a', { href: '#', onClick: (e) => { e.preventDefault(); void openapi.load(); }, style: 'color:var(--accent)' }, 'Retry'),
         ]);

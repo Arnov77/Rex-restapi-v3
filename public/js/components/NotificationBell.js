@@ -113,10 +113,10 @@ export default {
         ),
         h('a', {
           class: 'notif-foot',
-          href: '/docs',
+          href: '/dashboard#endpoints',
           target: '_blank',
           rel: 'noopener',
-        }, 'Lihat dokumentasi'),
+        }, 'Jelajahi endpoint'),
       ]),
     ]);
   },

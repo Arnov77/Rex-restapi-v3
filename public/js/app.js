@@ -146,7 +146,6 @@ const App = {
     const openOp = ref(null);
     const onboardingDismissed = ref(localStorage.getItem(LS_ONBOARDING) === '1');
     const recent = ref(loadRecent());
-    let recentTimer = null;
     // Shown after mount, only when this release hasn't been acknowledged.
     const changelogOpen = ref(false);
     const changelogEntries = ref([]);
@@ -201,12 +200,6 @@ const App = {
           ts: Date.parse(r.createdAt) || Date.now(),
           server: true,
         }));
-        // The age label is derived from ts at render time (OverviewTab calls
-        // relativeAge(entry.ts)), so it updates as the clock moves; only a
-        // re-mount re-reads the list. A timer keeps the list fresh anyway.
-        if (!recentTimer) {
-          recentTimer = window.setInterval(() => void loadServerRecent(), 30_000);
-        }
       } catch {
         // Offline or the endpoint is not deployed yet: the local log still shows.
       }
@@ -251,10 +244,7 @@ const App = {
       if (t !== undefined) activeTag.value = t;
     }
     onMounted(() => window.addEventListener('hashchange', onHashChange));
-    onBeforeUnmount(() => {
-      window.removeEventListener('hashchange', onHashChange);
-      if (recentTimer) clearInterval(recentTimer);
-    });
+    onBeforeUnmount(() => window.removeEventListener('hashchange', onHashChange));
 
     // --- Onboarding ---------------------------------------------------
 

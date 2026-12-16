@@ -47,8 +47,8 @@ function copyText(text) {
 }
 
 /** Relative age like "2m ago", "1h ago", "3d ago". */
-function relativeAge(ts, now = Date.now()) {
-  const s = Math.round((now - ts) / 1000);
+function relativeAge(ts) {
+  const s = Math.round((Date.now() - ts) / 1000);
   if (s < 60) return s + 's ago';
   const m = Math.round(s / 60);
   if (m < 60) return m + 'm ago';
@@ -117,13 +117,6 @@ export default {
     );
 
     const points = computed(() => chartPoints(props.recent));
-
-    // Ages are computed at render time, so a static list would freeze at
-    // whatever "3h ago" meant when the page loaded. A tick keeps them honest.
-    const nowTick = ref(Date.now());
-    let tick = null;
-    onMounted(() => { tick = setInterval(() => (nowTick.value = Date.now()), 30_000); });
-    onBeforeUnmount(() => { if (tick) clearInterval(tick); });
     const maxVal = computed(() => Math.max(10, ...points.value.map((p) => p.value)));
 
     // --- Live usage refresh ---------------------------------------------
@@ -356,7 +349,7 @@ export default {
         h('span', { class: ['method-tag', 'method-' + entry.method] }, entry.method),
         h('span', { class: 'recent-path' }, entry.path),
         h('span', { class: ['recent-status', 'status-' + String(entry.status).charAt(0) + 'xx'] }, entry.status),
-        h('span', { class: 'recent-age' }, relativeAge(entry.ts, nowTick.value)),
+        h('span', { class: 'recent-age' }, relativeAge(entry.ts)),
       ]);
     }
 

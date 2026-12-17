@@ -177,6 +177,9 @@ const App = {
      * the local list stays as an instant optimistic entry so the panel reacts
      * the moment a request is sent, before the round-trip completes.
      */
+    let recentTimer = null;
+    const recentRefreshedAt = ref(0);
+
     async function loadServerRecent() {
       if (!auth.isAuthenticated.value) return;
       try {
@@ -200,6 +203,7 @@ const App = {
           ts: Date.parse(r.createdAt) || Date.now(),
           server: true,
         }));
+        recentRefreshedAt.value = Date.now();
       } catch {
         // Offline or the endpoint is not deployed yet: the local log still shows.
       }
@@ -207,6 +211,11 @@ const App = {
 
     onMounted(async () => {
       void loadServerRecent();
+      // Poll every 30s: without this the panel only ever showed requests this
+      // tab made, so traffic from a bot never appeared until a manual reload.
+      if (!recentTimer) {
+        recentTimer = window.setInterval(() => void loadServerRecent(), 30_000);
+      }
       // Changelog: one modal per release. localStorage holds the last id the
       // visitor dismissed, so publishing a new entry re-opens it for everyone.
       changelogEntries.value = await loadChangelog();
@@ -244,7 +253,10 @@ const App = {
       if (t !== undefined) activeTag.value = t;
     }
     onMounted(() => window.addEventListener('hashchange', onHashChange));
-    onBeforeUnmount(() => window.removeEventListener('hashchange', onHashChange));
+    onBeforeUnmount(() => {
+      window.removeEventListener('hashchange', onHashChange);
+      if (recentTimer) clearInterval(recentTimer);
+    });
 
     // --- Onboarding ---------------------------------------------------
 

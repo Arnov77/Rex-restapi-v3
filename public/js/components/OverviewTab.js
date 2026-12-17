@@ -47,8 +47,8 @@ function copyText(text) {
 }
 
 /** Relative age like "2m ago", "1h ago", "3d ago". */
-function relativeAge(ts) {
-  const s = Math.round((Date.now() - ts) / 1000);
+function relativeAge(ts, now = Date.now()) {
+  const s = Math.round((now - ts) / 1000);
   if (s < 60) return s + 's ago';
   const m = Math.round(s / 60);
   if (m < 60) return m + 'm ago';
@@ -349,12 +349,15 @@ export default {
         h('span', { class: ['method-tag', 'method-' + entry.method] }, entry.method),
         h('span', { class: 'recent-path' }, entry.path),
         h('span', { class: ['recent-status', 'status-' + String(entry.status).charAt(0) + 'xx'] }, entry.status),
-        h('span', { class: 'recent-age' }, relativeAge(entry.ts)),
+        h('span', { class: 'recent-age' }, relativeAge(entry.ts, nowTick.value)),
       ]);
     }
 
     function renderRecentCard() {
-      const rows = [...props.recent].reverse();
+      // The server returns newest-first. Do NOT reverse: that put the newest
+      // row at the bottom and showed stale entries at the top, which read as
+      // the panel never updating.
+      const rows = [...props.recent];
       return h('div', { class: 'card' }, [
         h('div', { class: 'card-head' }, [
           h('h2', { class: 'card-title' }, 'Recent requests'),

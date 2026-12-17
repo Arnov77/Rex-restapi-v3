@@ -36,7 +36,7 @@ const IGNORED_PREFIXES = [
   // Self-service traffic the dashboard makes on its own behalf — polling
   // /api/me/usage, /api/me, the request list itself. Logging those fills the
   // panel with the act of reading the panel and pushes real calls out.
-  '/api/me/',
+  '/api/me',   // matches /api/me and /api/me/* — the bare route was slipping through
   '/internal/',
   '/docs',
   '/assets/',

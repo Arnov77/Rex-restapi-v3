@@ -107,6 +107,31 @@ export function requestLogRepo(db: SupabaseClient) {
       }));
     },
 
+    /**
+     * How many requests this key made today (UTC).
+     *
+     * `usage_daily` only counts keys with a numeric daily_limit — a key with
+     * dailyLimit: null skips the quota plugin entirely, so its "Requests
+     * today" card read 0 forever. request_log records every keyed request, so
+     * count from there instead.
+     */
+    async countToday(keyId: string): Promise<number> {
+      const start = new Date();
+      start.setUTCHours(0, 0, 0, 0);
+
+      const { count, error } = await db
+        .from(TABLE)
+        .select('id', { count: 'exact', head: true })
+        .eq('key_id', keyId)
+        .gte('created_at', start.toISOString());
+
+      if (error) {
+        if (/could not find the table|does not exist/i.test(error.message)) return 0;
+        throw Internal(`requestLog.countToday: ${error.message}`);
+      }
+      return count ?? 0;
+    },
+
     /** Delete rows older than the retention window. Called on a timer. */
     async prune(days = RETENTION_DAYS): Promise<number> {
       const cutoff = new Date(Date.now() - days * 24 * 60 * 60 * 1000).toISOString();

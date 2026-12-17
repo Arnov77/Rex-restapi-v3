@@ -11,6 +11,7 @@ import { usersRepo } from '../auth/users.repo.js';
 import { apiKeysService } from '../apiKeys/apiKeys.service.js';
 import type { ApiKeyRecord } from '../apiKeys/apiKeys.repo.js';
 import { quotaRepo, secondsUntilUtcMidnight, todayUtc } from '../quota/quota.repo.js';
+import { requestLogRepo } from '../requestLog/requestLog.repo.js';
 import { loadEnv } from '../../config/env.js';
 import { Conflict, Forbidden, NotFound, Unauthorized } from '@shared/errors.js';
 
@@ -97,20 +98,17 @@ export function meService(db: SupabaseClient) {
       const date = todayUtc();
       const reset = secondsUntilUtcMidnight();
 
-      // Master tier: unlimited. Surface used count for transparency but
-      // mark limit/remaining as null.
-      if (key.tier === 'master') {
-        const used = await quota.peek(`key:${key.id}`, date);
+      // Master tier and dailyLimit === null both skip the quota counter, so
+      // usage_daily has nothing for them and "Requests today" read 0 forever.
+      // Count their traffic from request_log, which records every keyed call.
+      const unlimited = key.tier === 'master' || key.dailyLimit === null;
+      if (unlimited) {
+        const used = await requestLogRepo(db).countToday(key.id);
         return { date, used, limit: null, remaining: null, resetInSeconds: reset };
       }
 
-      // dailyLimit === null → admin granted unlimited. Same display as master.
-      if (key.dailyLimit === null) {
-        const used = await quota.peek(`key:${key.id}`, date);
-        return { date, used, limit: null, remaining: null, resetInSeconds: reset };
-      }
-
-      const limit = key.dailyLimit;
+      // The guard above proved dailyLimit is a number here.
+      const limit = key.dailyLimit as number;
       const used = await quota.peek(`key:${key.id}`, date);
       return {
         date,

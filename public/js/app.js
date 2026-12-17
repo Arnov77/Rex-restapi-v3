@@ -145,7 +145,11 @@ const App = {
     const activeTag = ref(TAB_BY_HASH[window.location.hash] ?? '');
     const openOp = ref(null);
     const onboardingDismissed = ref(localStorage.getItem(LS_ONBOARDING) === '1');
-    const recent = ref(loadRecent());
+    // Start empty. The server log is the source of truth; seeding this from
+    // localStorage painted yesterday's playground clicks first and then got
+    // replaced a moment later, which looked like the panel resetting itself on
+    // every load. The local list is only a fallback for offline/anon.
+    const recent = ref(auth.isAuthenticated.value ? [] : loadRecent());
     // Shown after mount, only when this release hasn't been acknowledged.
     const changelogOpen = ref(false);
     const changelogEntries = ref([]);
@@ -208,6 +212,15 @@ const App = {
         // Offline or the endpoint is not deployed yet: the local log still shows.
       }
     }
+
+    // Auth resolves asynchronously; once a JWT exists the local list is stale
+    // and must not be shown alongside server rows.
+    watch(() => auth.isAuthenticated.value, (yes) => {
+      if (yes) {
+        recent.value = [];
+        void loadServerRecent();
+      }
+    });
 
     onMounted(async () => {
       void loadServerRecent();

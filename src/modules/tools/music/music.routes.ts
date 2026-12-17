@@ -138,6 +138,9 @@ const musicRoutes: FastifyPluginAsyncZod = async (app) => {
         tags: ['tools'],
         summary: 'Identify a song from a public audio URL.',
         querystring: MusicRecognizeQuery,
+        // Hidden from the dashboard: POST at the same path already accepts
+        // `url`, and two entries for one operation only confuses people.
+        hide: true,
       },
     },
     async (req) => {

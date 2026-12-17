@@ -119,7 +119,13 @@ async function lookup(
 
   const usable = list.filter((r) => !r.instrumental && (r.plainLyrics || r.syncedLyrics));
   if (!usable.length) {
-    throw new AppError(404, 'LYRICS_NOT_FOUND', `No lyrics found for "${term}"`);
+    throw new AppError(
+      404,
+      'LYRICS_NOT_FOUND',
+      `No lyrics found for "${term}"`,
+      undefined,
+      `Lirik untuk "${term}" tidak ditemukan. Coba tulis "artis - judul".`,
+    );
   }
 
   const best = usable
@@ -150,7 +156,13 @@ export async function findLyrics(query: LyricsQuery, signal?: AbortSignal): Prom
       const name = typeof meta?.name === 'string' ? meta.name : null;
       const artists = typeof meta?.artists === 'string' ? meta.artists : null;
       if (!name) {
-        throw new AppError(404, 'LYRICS_NOT_FOUND', 'Could not read that Spotify track');
+        throw new AppError(
+          404,
+          'LYRICS_NOT_FOUND',
+          'Could not read that Spotify track',
+          undefined,
+          'Tautan Spotify itu tidak bisa dibaca. Pastikan link track-nya benar.',
+        );
       }
 
       const seconds =

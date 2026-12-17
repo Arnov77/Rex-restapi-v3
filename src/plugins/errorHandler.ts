@@ -26,20 +26,31 @@ export default fp(
         });
       }
 
+      // Say which field is wrong. "Invalid parameters" alone leaves the caller
+      // guessing which one, and the schema description usually carries the
+      // fix ("tulis artis - judul").
       if (err instanceof ZodError) {
+        const first = err.issues[0];
+        const field = first?.path?.filter((p) => typeof p === 'string').join('.') ?? '';
+        const reason = first?.message ?? 'invalid value';
         return reply.code(400).send({
           ok: false,
           error: {
-            message: 'Invalid parameters. Please check the request you sent.',
+            message: field ? `Parameter "${field}": ${reason}` : reason,
+            field: field || undefined,
           },
         });
       }
 
       if (err.validation) {
+        const first = err.validation[0];
+        const at = first?.instancePath?.replace(/^\//, '') || first?.params?.missingProperty || '';
+        const reason = first?.message ?? 'invalid value';
         return reply.code(400).send({
           ok: false,
           error: {
-            message: 'Invalid parameters. Please check the request you sent.',
+            message: at ? `Parameter "${at}": ${reason}` : reason,
+            field: at || undefined,
           },
         });
       }

@@ -90,9 +90,22 @@ const musicRoutes: FastifyPluginAsyncZod = async (app) => {
         return { ok: true as const, data: match };
       }
 
+      // The dashboard declares a multipart body, so it may send an empty
+      // multipart part when the user filled in `url` instead of picking a
+      // file. Fall back to the querystring before complaining about a missing
+      // file.
       const upload = await req.file({ limits: { fileSize: MAX_AUDIO_BYTES } });
       if (!upload) {
-        throw new AppError(400, 'MUSIC_NO_FILE', 'Tidak ada file di body. Nama field harus `file`.');
+        const fallback = req.query.url;
+        if (!fallback) {
+          throw new AppError(
+            400,
+            'MUSIC_NO_INPUT',
+            'Kirim file (field `file`) atau isi parameter `url` dengan link audio.',
+          );
+        }
+        const match = await recognize(fallback);
+        return { ok: true as const, data: match };
       }
 
       const ext = extname(upload.filename || '').toLowerCase() || '.mp3';

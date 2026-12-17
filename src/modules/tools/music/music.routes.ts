@@ -63,6 +63,9 @@ const musicRoutes: FastifyPluginAsyncZod = async (app) => {
       schema: {
         tags: ['tools'],
         summary: 'Identify a song from an audio clip (upload a file or pass ?url=).',
+        // The dashboard attaches a body to every endpoint that declares one,
+        // and GET/HEAD cannot carry a body — so this operation is POST-only.
+        // Link-only callers still get a plain GET via the route below.
         description:
           'Kirim file audio lewat multipart (field `file`), atau pakai parameter `url` ' +
           'untuk file publik. Kalau keduanya ada, file yang dipakai.',

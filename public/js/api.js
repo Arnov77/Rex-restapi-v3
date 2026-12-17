@@ -139,7 +139,11 @@ export class ApiClient {
     /** @type {RequestInit} */
     const init = { method, headers, credentials: 'same-origin' };
   
-    if (formData) {
+    // GET/HEAD cannot carry a body; a schema with a requestBody would otherwise
+    // make fetch throw "Request with GET/HEAD method cannot have body".
+    const bodyless = method === 'GET' || method === 'HEAD';
+
+    if (!bodyless && formData) {
       /**
        * Penting:
        * Jangan set Content-Type manual untuk FormData.
@@ -147,7 +151,7 @@ export class ApiClient {
        * multipart/form-data; boundary=....
        */
       init.body = formData;
-    } else if (jsonBody !== undefined) {
+    } else if (!bodyless && jsonBody !== undefined) {
       headers['Content-Type'] = 'application/json';
       init.body = JSON.stringify(jsonBody);
     }

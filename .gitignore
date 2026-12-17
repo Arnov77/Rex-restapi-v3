@@ -40,6 +40,3 @@ __pycache__/
 # Core dumps (from crashed node/ffmpeg) — never commit
 core
 core.*
-
-# Temporary clips uploaded for music recognition
-public/tmp-music/

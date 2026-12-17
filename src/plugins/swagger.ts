@@ -76,7 +76,10 @@ export default fp(
         // The dashboard renders a file picker only for a property declared as
         // type=string + format=binary. Zod cannot express that, so the schema
         // is rewritten here for endpoints that accept an upload.
-        if (args.url.includes('/music-recognize')) {
+        // A GET cannot carry a body, so only non-GET operations get the file
+        // field. The HTTP method lives on the route, not on the document.
+        const method = String(args.route?.method ?? '').toUpperCase();
+        if (args.url.includes('/music-recognize') && method !== 'GET' && method !== 'HEAD') {
           const t = transformed.schema as {
             body?: unknown;
             consumes?: string[];

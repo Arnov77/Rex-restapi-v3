@@ -13,6 +13,7 @@
 import { AppError, Internal } from '@shared/errors.js';
 import { LruCache } from '@shared/utils/lruCache.js';
 import { assertPublicUrl } from '@shared/utils/ssrfGuard.js';
+import { resolveShareUrl } from '@shared/utils/shareUrl.js';
 import type { MusicMatch } from './music.schemas.js';
 
 const RUN_URL =
@@ -82,8 +83,12 @@ function token(): string {
  * `url` must be reachable from Apify's servers (public), so it is SSRF-checked
  * before we forward it.
  */
-export async function recognize(url: string, signal?: AbortSignal): Promise<MusicMatch> {
-  await assertPublicUrl(url);
+export async function recognize(rawUrl: string, signal?: AbortSignal): Promise<MusicMatch> {
+  await assertPublicUrl(rawUrl);
+
+  // File hosts (tmpfiles and friends) hand out viewer pages, not the file.
+  // Apify downloads whatever is at this URL, so it must be the audio itself.
+  const url = await resolveShareUrl(rawUrl, signal);
 
   const cached = cache.get(url);
   if (cached) return cached;

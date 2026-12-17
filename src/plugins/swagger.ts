@@ -72,6 +72,29 @@ export default fp(
       transform: (args) => {
         const transformed = jsonSchemaTransform(args);
 
+        // ── Multipart upload endpoints ──────────────────────────────────────
+        // The dashboard renders a file picker only for a property declared as
+        // type=string + format=binary. Zod cannot express that, so the schema
+        // is rewritten here for endpoints that accept an upload.
+        if (args.url.includes('/music-recognize')) {
+          const t = transformed.schema as {
+            body?: unknown;
+            consumes?: string[];
+          };
+          t.body = {
+            type: 'object',
+            properties: {
+              file: {
+                type: 'string',
+                format: 'binary',
+                description:
+                  'File audio/video (mp3, m4a, aac, wav, ogg, opus, flac, mp4, webm).',
+              },
+            },
+          };
+          t.consumes = ['multipart/form-data'];
+        }
+
         // ── Enum display labels ────────────────────────────────────────────────
         // Some enum values are stable API contracts (template ids) but read
         // badly in a dropdown. `x-enumNames` carries the human label; the

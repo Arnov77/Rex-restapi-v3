@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { extname } from 'node:path';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
+import { z } from 'zod';
 import { AppError } from '@shared/errors.js';
 import { loadEnv } from '../../../config/env.js';
 import { recognize } from './music.service.js';
@@ -62,8 +63,14 @@ const musicRoutes: FastifyPluginAsyncZod = async (app) => {
       schema: {
         tags: ['tools'],
         summary: 'Identify a song from an audio clip (upload a file or pass ?url=).',
+        description:
+          'Kirim file audio lewat multipart (field `file`), atau pakai parameter `url` ' +
+          'untuk file publik. Kalau keduanya ada, file yang dipakai.',
         querystring: MusicRecognizeQuery,
-        hide: true,
+        consumes: ['multipart/form-data'],
+        // No body schema here on purpose: the multipart payload is consumed by
+        // req.file() inside the handler, and validating it as JSON first would
+        // reject every upload. The OpenAPI body is injected in swagger.ts.
       },
     },
     async (req) => {

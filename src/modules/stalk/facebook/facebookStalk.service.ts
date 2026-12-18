@@ -1,6 +1,6 @@
 import { AppError, Internal } from '@shared/errors.js';
 import { LruCache } from '@shared/utils/lruCache.js';
-import { loadEnv } from '../../../config/env.js';
+import { apifyRunSync, translateApifyError } from '@shared/utils/apify.js';
 import type { FacebookStalkResponse } from './facebookStalk.schemas.js';
 
 const ACTOR_ID = 'apify~facebook-pages-scraper';
@@ -54,42 +54,18 @@ export async function stalkFacebook(input: string, signal?: AbortSignal): Promis
   const cached = cache.get(key);
   if (cached) return cached;
 
-  const token = loadEnv().APIFY_API_TOKEN;
-  if (!token) {
-    throw new AppError(500, 'APIFY_NOT_CONFIGURED', 'APIFY_API_TOKEN is not set on the server.');
-  }
-
-  const res = await fetch(
-    `https://api.apify.com/v2/acts/${ACTOR_ID}/run-sync-get-dataset-items?token=${encodeURIComponent(token)}`,
-    {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ startUrls: [{ url: toUrl(input) }], resultsLimit: 1 }),
-      signal: signal ?? AbortSignal.timeout(90_000),
-    },
-  ).catch((err: Error) => {
-    throw Internal(`facebook: ${err.message}`);
-  });
-
-  if (res.status === 401 || res.status === 403) {
-    throw new AppError(500, 'APIFY_NOT_CONFIGURED', 'Apify rejected the API token.');
-  }
-  if (res.status === 429) {
-    throw new AppError(
-      429,
-      'FACEBOOK_RATE_LIMITED',
-      'Apify account is out of credit or rate limited',
-      undefined,
-      'Kuota Apify sedang habis. Coba lagi nanti.',
+  let items: RawPage[];
+  try {
+    items = await apifyRunSync<RawPage>(
+      ACTOR_ID,
+      { startUrls: [{ url: toUrl(input) }], resultsLimit: 1 },
+      { signal, timeoutMs: 90_000 },
     );
-  }
-  if (!res.ok) {
-    const body = (await res.text().catch(() => '')).slice(0, 200);
-    throw new AppError(502, 'FACEBOOK_STALK_FAILED', `Apify returned ${res.status}: ${body}`);
+  } catch (err) {
+    throw translateApifyError(err, 'FACEBOOK');
   }
 
-  const items = (await res.json().catch(() => null)) as RawPage[] | null;
-  const page = Array.isArray(items) ? items[0] : undefined;
+  const page = items[0];
 
   if (!page || (!page.pageId && !page.title)) {
     throw new AppError(

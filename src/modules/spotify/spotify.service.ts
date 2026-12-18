@@ -1,4 +1,5 @@
 import { AppError, Internal } from '@shared/errors.js';
+import { ApifyError, apifyRunSync, translateApifyError } from '@shared/utils/apify.js';
 import { LruCache } from '@shared/utils/lruCache.js';
 import {
   normalizeSpotifyUrl,
@@ -178,7 +179,7 @@ export async function lookup(
 }
 
 
-const RUN_URL = 'https://api.apify.com/v2/acts/automation-lab~spotify-scraper/run-sync-get-dataset-items';
+const ACTOR = 'automation-lab~spotify-scraper';
 
 interface RunOptions {
   mode: 'search' | 'urls';
@@ -196,34 +197,14 @@ interface RunOptions {
  * $0.005 run-start fee and a slower start (~10-20s).
  */
 async function callRun<T>(input: RunOptions, signal?: AbortSignal): Promise<T[]> {
-  const timeout = AbortSignal.timeout(120_000);
-  const composed = signal ? AbortSignal.any([signal, timeout]) : timeout;
-
-  let res: Response;
   try {
-    res = await fetch(`${RUN_URL}?token=${encodeURIComponent(token())}`, {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify(input),
-      signal: composed,
-    });
+    return await apifyRunSync<T>(ACTOR, input, { signal, timeoutMs: 120_000 });
   } catch (err) {
-    throw Internal(`Spotify actor run failed: ${(err as Error).message}`);
-  }
-
-  if (!res.ok) {
-    const text = await res.text().catch(() => '');
-    if (res.status === 402) {
+    if (err instanceof ApifyError && err.status === 402) {
       throw new AppError(402, 'SPOTIFY_LIMIT', 'Apify spending limit reached for this actor');
     }
-    throw new AppError(502, 'SPOTIFY_FAILED', text.slice(0, 200) || `Actor run ${res.status}`);
+    throw translateApifyError(err, 'SPOTIFY');
   }
-
-  const body = (await res.json()) as T[] | { error?: { message?: string } };
-  if (!Array.isArray(body)) {
-    throw new AppError(502, 'SPOTIFY_FAILED', body?.error?.message ?? 'Actor run returned no dataset');
-  }
-  return body;
 }
 
 /** Artist by name WITH full metrics (monthly listeners, rank, top tracks). */

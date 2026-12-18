@@ -126,6 +126,8 @@ const schema = z.object({
   YTDLP_COOKIES_PATH: z.string().default('./cookies.txt'),
   IG_COOKIES_PATH: z.string().optional(),
   APIFY_API_TOKEN: z.string().optional(),
+  /** Comma-separated pool; wins over APIFY_API_TOKEN when set. */
+  APIFY_API_TOKENS: z.string().optional(),
   YTDLP_PROXY_URL: z.string().optional(),
   GEMINI_API_KEYS: z.string().optional(), // comma-separated, contoh: key1,key2,key3
   GROQ_API_KEYS: z.string().optional(),   // comma-separated, contoh: key1,key2,key3

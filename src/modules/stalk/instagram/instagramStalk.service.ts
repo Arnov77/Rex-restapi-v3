@@ -22,6 +22,7 @@
 
 import { AppError } from '@shared/errors.js';
 import { LruCache } from '@shared/utils/lruCache.js';
+import { apifyRunSync, translateApifyError } from '@shared/utils/apify.js';
 import { loadEnv } from '../../../config/env.js';
 
 const ACTOR_ID = 'apify~instagram-profile-scraper';
@@ -67,66 +68,34 @@ export async function stalkInstagram(username: string, signal?: AbortSignal): Pr
   const cached = cache.get(cacheKey);
   if (cached) return cached;
 
-  const token = loadEnv().APIFY_API_TOKEN;
-  if (!token) {
-    throw new AppError(500, 'APIFY_NOT_CONFIGURED', 'APIFY_API_TOKEN is not set on the server.');
-  }
-
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 60_000); // Actor runs take longer than a plain HTTP call
-  const mergedSignal = signal ? AbortSignal.any([signal, controller.signal]) : controller.signal;
-
+  let items: ApifyProfileItem[];
   try {
-    const url = `https://api.apify.com/v2/acts/${ACTOR_ID}/run-sync-get-dataset-items?token=${encodeURIComponent(token)}`;
-    const res = await fetch(url, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ usernames: [username] }),
-      signal: mergedSignal,
+    items = await apifyRunSync<ApifyProfileItem>(ACTOR_ID, { usernames: [username] }, {
+      signal,
+      timeoutMs: 60_000, // actor runs take longer than a plain HTTP call
     });
-
-    if (res.status === 401 || res.status === 403) {
-      throw new AppError(500, 'APIFY_NOT_CONFIGURED', 'Apify rejected the API token (check APIFY_API_TOKEN).');
-    }
-    if (res.status === 429) {
-      throw new AppError(429, 'INSTAGRAM_RATE_LIMITED', 'Apify account is out of credit or hitting its own rate limit, try again shortly.');
-    }
-    if (!res.ok) {
-      const body = await res.text().catch(() => '');
-      throw new AppError(502, 'INSTAGRAM_STALK_FAILED', `Apify run failed with status ${res.status}${body ? `: ${body.slice(0, 300)}` : ''}`);
-    }
-
-    const items = (await res.json()) as ApifyProfileItem[];
-    const item = items[0];
-
-    if (!item || item.error || !item.username) {
-      throw new AppError(404, 'INSTAGRAM_USER_NOT_FOUND', `Instagram user "${username}" not found.`);
-    }
-
-    const result: InstagramStalkResult = {
-      username: item.username,
-      fullName: item.fullName || '',
-      bio: item.biography || '',
-      externalUrl: item.externalUrl || null,
-      profilePicUrl: item.profilePicUrlHD || item.profilePicUrl || null,
-      isPrivate: !!item.private,
-      isVerified: !!item.verified,
-      followers: item.followersCount ?? 0,
-      following: item.followsCount ?? 0,
-      posts: item.postsCount ?? 0,
-    };
-    cache.set(cacheKey, result);
-    return result;
   } catch (err) {
-    if (err instanceof AppError) throw err;
-    const cause = (err as { cause?: unknown })?.cause;
-    const causeMsg = cause instanceof Error ? `${cause.name}: ${cause.message}` : cause ? String(cause) : undefined;
-    throw new AppError(
-      502,
-      'INSTAGRAM_STALK_FAILED',
-      causeMsg ? `${(err as Error).message} (${causeMsg})` : (err as Error).message,
-    );
-  } finally {
-    clearTimeout(timeout);
+    throw translateApifyError(err, 'INSTAGRAM');
   }
+
+  const item = items[0];
+
+  if (!item || item.error || !item.username) {
+    throw new AppError(404, 'INSTAGRAM_USER_NOT_FOUND', `Instagram user "${username}" not found.`);
+  }
+
+  const result: InstagramStalkResult = {
+    username: item.username,
+    fullName: item.fullName || '',
+    bio: item.biography || '',
+    externalUrl: item.externalUrl || null,
+    profilePicUrl: item.profilePicUrlHD || item.profilePicUrl || null,
+    isPrivate: !!item.private,
+    isVerified: !!item.verified,
+    followers: item.followersCount ?? 0,
+    following: item.followsCount ?? 0,
+    posts: item.postsCount ?? 0,
+  };
+  cache.set(cacheKey, result);
+  return result;
 }

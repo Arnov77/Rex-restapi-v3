@@ -15,6 +15,7 @@
  * failures included, because every run is paid.
  */
 
+import { apifyRunSync } from '@shared/utils/apify.js';
 import { LruCache } from '@shared/utils/lruCache.js';
 import { AppError } from '@shared/errors.js';
 import { assertPublicUrl } from '@shared/utils/ssrfGuard.js';
@@ -80,35 +81,33 @@ async function fetchApifyLookup(url: string, signal?: AbortSignal): Promise<Apif
   return lookup;
 }
 
-async function runApifyLookup(url: string, token: string, signal?: AbortSignal): Promise<ApifyLookup> {
-  const controller = new AbortController();
-  // The actor downloads the video when shouldDownloadVideos is on, which is
-  // what makes it return videoMeta.downloadAddr.
-  const timeout = setTimeout(() => controller.abort(), 60_000);
-  const mergedSignal = signal ? AbortSignal.any([signal, controller.signal]) : controller.signal;
-
+async function runApifyLookup(url: string, _token: string, signal?: AbortSignal): Promise<ApifyLookup> {
+  // token is kept for call-site compatibility; the shared runner owns rotation.
+  let items: any[];
   try {
-    const res = await fetch(
-      `https://api.apify.com/v2/acts/${APIFY_ACTOR}/run-sync-get-dataset-items?token=${encodeURIComponent(token)}`,
+    items = await apifyRunSync<any>(
+      APIFY_ACTOR,
       {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          postURLs: [url],
-          scrapeRelatedVideos: false,
-          // Add-on charged per video, and the only thing that fills
-          // videoMeta.downloadAddr.
-          shouldDownloadVideos: true,
-          shouldDownloadCovers: false,
-          shouldDownloadSlideshowImages: false,
-          downloadSubtitlesOptions: 'NEVER_DOWNLOAD_SUBTITLES',
-        }),
-        signal: mergedSignal,
+        postURLs: [url],
+        scrapeRelatedVideos: false,
+        // Add-on charged per video, and the only thing that fills
+        // videoMeta.downloadAddr.
+        shouldDownloadVideos: true,
+        shouldDownloadCovers: false,
+        shouldDownloadSlideshowImages: false,
+        downloadSubtitlesOptions: 'NEVER_DOWNLOAD_SUBTITLES',
+      },
+      {
+        // The actor downloads the video when shouldDownloadVideos is on,
+        // which is what makes it return videoMeta.downloadAddr.
+        signal,
+        timeoutMs: 60_000,
       },
     );
-    if (!res.ok) return EMPTY_LOOKUP;
+  } catch {
+    return EMPTY_LOOKUP;
+  }
 
-    const items = (await res.json()) as any[];
     const item = Array.isArray(items) ? items[0] : null;
     if (!item) return EMPTY_LOOKUP;
 
@@ -141,12 +140,7 @@ async function runApifyLookup(url: string, token: string, signal?: AbortSignal):
         ? mediaUrls[0]
         : null;
 
-    return { meta, mediaUrl, images: [], isSlideshow: false };
-  } catch {
-    return EMPTY_LOOKUP;
-  } finally {
-    clearTimeout(timeout);
-  }
+  return { meta, mediaUrl, images: [], isSlideshow: false };
 }
 
 /**

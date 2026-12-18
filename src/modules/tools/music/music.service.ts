@@ -14,10 +14,10 @@ import { AppError, Internal } from '@shared/errors.js';
 import { LruCache } from '@shared/utils/lruCache.js';
 import { assertPublicUrl } from '@shared/utils/ssrfGuard.js';
 import { resolveShareUrl } from '@shared/utils/shareUrl.js';
+import { apifyRunSync, translateApifyError } from '@shared/utils/apify.js';
 import type { MusicMatch } from './music.schemas.js';
 
-const RUN_URL =
-  'https://api.apify.com/v2/acts/omkar-cloud~shazam-song-recognition/run-sync-get-dataset-items';
+const ACTOR = 'omkar-cloud~shazam-song-recognition';
 
 /** Matches are stable — the same recording identifies the same way forever. */
 const cache = new LruCache<string, MusicMatch>({ max: 300, ttlMs: 24 * 60 * 60 * 1000 });
@@ -69,13 +69,6 @@ function normalise(raw: RawGuess): MusicMatch {
   };
 }
 
-function token(): string {
-  const t = process.env.APIFY_API_TOKEN;
-  if (!t) {
-    throw new AppError(503, 'MUSIC_NOT_CONFIGURED', 'APIFY_API_TOKEN is not configured');
-  }
-  return t;
-}
 
 /**
  * Identify the song in an audio file.
@@ -93,21 +86,12 @@ export async function recognize(rawUrl: string, signal?: AbortSignal): Promise<M
   const cached = cache.get(url);
   if (cached) return cached;
 
-  const res = await fetch(`${RUN_URL}?token=${encodeURIComponent(token())}`, {
-    method: 'POST',
-    signal: signal ?? AbortSignal.timeout(120_000),
-    headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ audioUrls: [url] }),
-  }).catch((err: Error) => {
-    throw Internal(`Shazam runner unreachable: ${err.message}`);
-  });
-
-  if (!res.ok) {
-    const detail = (await res.text().catch(() => '')).slice(0, 200);
-    throw new AppError(502, 'MUSIC_RECOGNIZE_FAILED', `Shazam runner returned ${res.status}: ${detail}`);
+  let rows: RawGuess[];
+  try {
+    rows = await apifyRunSync<RawGuess>(ACTOR, { audioUrls: [url] }, { signal, timeoutMs: 120_000 });
+  } catch (err) {
+    throw translateApifyError(err, 'MUSIC');
   }
-
-  const rows = (await res.json().catch(() => null)) as RawGuess[] | null;
   const first = Array.isArray(rows) ? rows.find((r) => r && r.title) : undefined;
 
   if (!first) {

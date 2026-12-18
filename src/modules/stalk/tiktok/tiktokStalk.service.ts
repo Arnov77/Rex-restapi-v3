@@ -28,6 +28,7 @@
 
 import { AppError } from '@shared/errors.js';
 import { LruCache } from '@shared/utils/lruCache.js';
+import { apifyRunSync, translateApifyError } from '@shared/utils/apify.js';
 import { loadEnv } from '../../../config/env.js';
 
 const ACTOR_ID = 'clockworks~free-tiktok-scraper';
@@ -107,21 +108,11 @@ export async function stalkTiktok(username: string, signal?: AbortSignal): Promi
   const cached = cache.get(cacheKey);
   if (cached) return cached;
 
-  const token = loadEnv().APIFY_API_TOKEN;
-  if (!token) {
-    throw new AppError(500, 'APIFY_NOT_CONFIGURED', 'APIFY_API_TOKEN is not set on the server.');
-  }
-
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 60_000);
-  const mergedSignal = signal ? AbortSignal.any([signal, controller.signal]) : controller.signal;
-
+  let items: ApifyTiktokItem[];
   try {
-    const url = `https://api.apify.com/v2/acts/${ACTOR_ID}/run-sync-get-dataset-items?token=${encodeURIComponent(token)}`;
-    const res = await fetch(url, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
+    items = await apifyRunSync<ApifyTiktokItem>(
+      ACTOR_ID,
+      {
         profiles: [username],
         resultsPerPage: 1, // only need one video item to read authorMeta from
         profileScrapeSections: ['videos'],
@@ -130,22 +121,13 @@ export async function stalkTiktok(username: string, signal?: AbortSignal): Promi
         shouldDownloadSlideshowImages: false,
         shouldDownloadSubtitles: false,
         shouldDownloadVideos: false,
-      }),
-      signal: mergedSignal,
-    });
+      },
+      { signal, timeoutMs: 60_000 },
+    );
+  } catch (err) {
+    throw translateApifyError(err, 'TIKTOK');
+  }
 
-    if (res.status === 401 || res.status === 403) {
-      throw new AppError(500, 'APIFY_NOT_CONFIGURED', 'Apify rejected the API token (check APIFY_API_TOKEN).');
-    }
-    if (res.status === 429) {
-      throw new AppError(429, 'TIKTOK_RATE_LIMITED', 'Apify account is out of credit or hitting its own rate limit, try again shortly.');
-    }
-    if (!res.ok) {
-      const body = await res.text().catch(() => '');
-      throw new AppError(502, 'TIKTOK_STALK_FAILED', `Apify run failed with status ${res.status}${body ? `: ${body.slice(0, 300)}` : ''}`);
-    }
-
-    const items = (await res.json()) as ApifyTiktokItem[];
     const item = items[0];
 
     if (!item) {
@@ -186,18 +168,6 @@ export async function stalkTiktok(username: string, signal?: AbortSignal): Promi
       accountCreateTime: meta.createTime ?? null,
       accountCreateTimeISO: meta.createTime ? new Date(meta.createTime * 1000).toISOString() : null,
     };
-    cache.set(cacheKey, result);
-    return result;
-  } catch (err) {
-    if (err instanceof AppError) throw err;
-    const cause = (err as { cause?: unknown })?.cause;
-    const causeMsg = cause instanceof Error ? `${cause.name}: ${cause.message}` : cause ? String(cause) : undefined;
-    throw new AppError(
-      502,
-      'TIKTOK_STALK_FAILED',
-      causeMsg ? `${(err as Error).message} (${causeMsg})` : (err as Error).message,
-    );
-  } finally {
-    clearTimeout(timeout);
-  }
+  cache.set(cacheKey, result);
+  return result;
 }

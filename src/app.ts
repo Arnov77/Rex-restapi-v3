@@ -120,6 +120,7 @@ import instagramStalkRoutes from './modules/stalk/instagram/instagramStalk.route
 import tiktokStalkRoutes from './modules/stalk/tiktok/tiktokStalk.routes.js';
 import githubStalkRoutes from './modules/stalk/github/githubStalk.routes.js';
 import youtubeStalkRoutes from './modules/stalk/youtube/youtubeStalk.routes.js';
+import facebookStalkRoutes from './modules/stalk/facebook/facebookStalk.routes.js';
 
 //===============================================
 import meRoutes from './modules/me/me.routes.js';
@@ -345,6 +346,7 @@ export async function buildApp(opts: BuildOpts = {}): Promise<FastifyInstance> {
   await app.register(tiktokStalkRoutes, { prefix: '/api/stalk/tiktok-stalk' });
   await app.register(githubStalkRoutes, { prefix: '/api/stalk/github-stalk' });
   await app.register(youtubeStalkRoutes, { prefix: '/api/stalk/youtube-stalk' });
+  await app.register(facebookStalkRoutes, { prefix: '/api/stalk/facebook-stalk' });
 
   //============≠===========≠========
   await app.register(meRoutes, { prefix: '/api/me' });

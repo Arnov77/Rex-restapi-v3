@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { booleanQuery } from '@shared/utils/booleanQuery.js';
 
 /**
  * Spotify lookup endpoints. `q` takes either a Spotify URL/URI or a plain name;
@@ -15,7 +16,7 @@ export const SpotifyLookupQuery = query;
 /** Artist lookup with full metrics, optionally including every release. */
 export const SpotifyArtistQuery = z.object({
   q: z.string().trim().min(1).max(300).describe('URL Spotify atau nama artist.'),
-  discography: z.coerce.boolean().default(false).describe('Sertakan semua rilis (album/single/EP).'),
+  discography: booleanQuery(false).describe('Sertakan semua rilis (album/single/EP).'),
 });
 
 export const SpotifySearchQuery = z.object({

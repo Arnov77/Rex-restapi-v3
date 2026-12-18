@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { booleanQuery } from '@shared/utils/booleanQuery.js';
 
 export const CreateKeyBody = z.object({
   name: z.string().min(1).max(128),
@@ -36,7 +37,7 @@ export const RevealKeyResponse = z.object({
 export const OkResponse = z.object({ ok: z.literal(true) });
 
 export const ListKeysQuery = z.object({
-  includeRevoked: z.coerce.boolean().optional().default(false),
+  includeRevoked: booleanQuery(false),
 });
 export type ListKeysQuery = z.infer<typeof ListKeysQuery>;
 

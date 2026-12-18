@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { booleanQuery } from '@shared/utils/booleanQuery.js';
 
 /**
  * Bounds rationale:
@@ -17,10 +18,10 @@ export const ScreenshotQuery = z.object({
   .pipe(z.string().url()),
   width: z.coerce.number().int().min(320).max(3840).default(1280),
   height: z.coerce.number().int().min(240).max(4320).default(720),
-  fullPage: z.coerce.boolean().default(false),
+  fullPage: booleanQuery(false).describe('true = potret seluruh halaman, false = hanya viewport.'),
   format: z.enum(['png', 'jpeg']).default('png'),
   quality: z.coerce.number().int().min(1).max(100).default(85),
   waitFor: z.coerce.number().int().min(0).max(10_000).default(0),
-  darkMode: z.coerce.boolean().default(false),
+  darkMode: booleanQuery(false).describe('true = emulasi mode gelap.'),
 });
 export type ScreenshotQuery = z.infer<typeof ScreenshotQuery>;

@@ -51,6 +51,13 @@ export const MLBB_SKIN_CATEGORIES = [
   'Halloween',
   'Zodiac',
   'Lunar Festival',
+  // Labels as the catalogue spells them — matching is exact, so the 'The'
+  // prefix matters.
+  'The Aspirants',
+  'KOF',
+  'Saint Seiya',
+  'S.A.B.E.R.',
+  'Blazing Bounties',
 ] as const;
 
 export const MlbbSkinCategory = z.enum(MLBB_SKIN_CATEGORIES);
@@ -87,7 +94,7 @@ export const MlbbCardQuery = z.object({
     .optional()
     .describe('Nama skin atau ID (787). Tanpa ini dipakai portrait hero.'),
   skinCategory: MlbbSkinCategory.optional().describe(
-    'Pilih skin acak dari kategori ini (Collector, Epic, Aspirants, …). ' +
+    'Pilih skin acak dari kategori ini (Collector, Epic, The Aspirants, …). ' +
       'Diabaikan kalau `skin` diisi. Acak ulang tiap request kecuali `skinSeed` dipakai.',
   ),
   skinSeed: z.coerce

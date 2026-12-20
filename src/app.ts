@@ -21,6 +21,7 @@ import { closeAllProxyDispatchers } from './shared/http/proxyDispatcher.js';
 
 //========[Tools]=======
 import screenshotRoutes from './modules/tools/screenshot/screenshot.routes.js';
+import presetFinderRoutes from './modules/tools/preset/presetFinder.routes.js';
 import tgstickerRoutes from './modules/tools/tgsticker/sticker.routes.js';
 import exifRoutes from './modules/tools/exif/exif.routes.js';
 import shortlinkRoutes from './modules/tools/shortlinks/shortlinks.routes.js';
@@ -245,6 +246,7 @@ export async function buildApp(opts: BuildOpts = {}): Promise<FastifyInstance> {
   
   //=======[Tools]=======
   await app.register(screenshotRoutes, { prefix: '/api/tools/screenshot' });
+  await app.register(presetFinderRoutes, { prefix: '/api/tools/preset-finder' });
   await app.register(exifRoutes, { prefix: '/api/tools/exif' });
   await app.register(shortlinkRoutes, { prefix: '/api/tools/shortlink' });
   await app.register(qrRoutes, { prefix: '/api/tools/qr' });

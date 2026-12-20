@@ -81,14 +81,23 @@ export async function generate(
     }
 
     // Named a skin/category but neither matched: say so instead of shipping a
-    // card with the portrait, which looks like it worked.
+    // card with the portrait, which looks like it worked. Listing the hero's
+    // own categories turns a dead end into something the caller can act on —
+    // the catalogue spells them in English ('Zodiac', not 'Zodiak').
     if (query.skin && art.kind !== 'illustration') {
+      const available = await mlbbDex
+        .listSkinCategories(query.hero, signal)
+        .catch(() => [] as string[]);
+      const hint = available.length
+        ? `Kategori yang tersedia: ${available.join(', ')}.`
+        : 'Hero ini tidak punya skin berkategori.';
+
       throw new AppError(
         404,
         'MLBB_SKIN_NOT_FOUND',
-        `No skin or skin category "${query.skin}" for ${query.hero}.`,
-        undefined,
-        `Skin "${query.skin}" tidak ada untuk hero itu. Coba nama skin, ID, atau kategori (Collector, Epic, Aspirants, …).`,
+        `No skin or skin category "${query.skin}" for ${query.hero}. Available: ${available.join(', ') || '-'}`,
+        { availableCategories: available },
+        `Skin "${query.skin}" tidak ada untuk hero itu. ${hint}`,
       );
     }
 

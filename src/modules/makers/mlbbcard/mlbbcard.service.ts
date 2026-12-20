@@ -44,20 +44,6 @@ async function resolveAll(urls: (string | undefined)[], signal?: AbortSignal): P
   return Promise.all(urls.map((u) => (u ? resolveShareUrl(u, signal) : Promise.resolve(u))));
 }
 
-/**
- * Deterministic RNG so `skinSeed` reproduces the same skin.
- * mulberry32: tiny, good enough for picking one of a handful of skins.
- */
-function seededRandom(seed: number): () => number {
-  let a = seed >>> 0;
-  return () => {
-    a = (a + 0x6d2b79f5) >>> 0;
-    let t = a;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
 
 export async function generate(
   query: MlbbCardQuery,
@@ -70,38 +56,43 @@ export async function generate(
   // `hero` accepts a name/slug (resolved via MLBBDex) or a direct image URL.
   let heroUrl = query.hero;
   if (query.hero && !/^https?:\/\//i.test(query.hero)) {
-    // `skin` names one exact skin. `skinCategory` instead picks a random skin
-    // from that category, because a hero can own several Collector (etc.) skins.
-    // An explicit `skin` wins when both are given.
-    if (query.skinCategory && !query.skin) {
-      const random = query.skinSeed === undefined
-        ? Math.random
-        : seededRandom(query.skinSeed);
-      const art = await mlbbDex
-        .resolveSkinByCategory(query.hero, query.skinCategory, signal, random)
-        .catch(() => null);
+    // `skin` is deliberately one field: it takes a skin name, a skin id, or a
+    // category. An exact name/id wins; otherwise we treat it as a category and
+    // pick one at random, because a hero can own several Collector skins.
+    let art = await mlbbDex
+      .resolveHeroArtwork(query.hero, query.skin, signal)
+      .catch(() => null);
 
-      if (!art) {
-        throw new AppError(
-          404,
-          'MLBB_SKIN_CATEGORY_EMPTY',
-          `No "${query.skinCategory}" skin with artwork for ${query.hero}.`,
-          undefined,
-          `Hero itu tidak punya skin kategori ${query.skinCategory}. Coba kategori lain atau kosongkan skinCategory.`,
-        );
-      }
-      heroUrl = art.url;
-    } else {
-      const art = await mlbbDex.resolveHeroArtwork(query.hero, query.skin, signal).catch(() => null);
-      if (!art) {
-        throw new AppError(
-          404,
-          'MLBB_HERO_NOT_FOUND',
-          `Hero not found: ${query.hero}. Use a hero name/slug or a direct image URL.`,
-        );
-      }
-      heroUrl = art.url;
+    // resolveHeroArtwork falls back to the portrait when the skin is unknown —
+    // exactly the case where the value may have been a category.
+    if (query.skin && art && art.kind !== 'illustration') {
+      const byCategory = await mlbbDex
+        .resolveSkinByCategory(query.hero, query.skin, signal)
+        .catch(() => null);
+      if (byCategory) art = byCategory;
     }
+
+    if (!art) {
+      throw new AppError(
+        404,
+        'MLBB_HERO_NOT_FOUND',
+        `Hero not found: ${query.hero}. Use a hero name/slug or a direct image URL.`,
+      );
+    }
+
+    // Named a skin/category but neither matched: say so instead of shipping a
+    // card with the portrait, which looks like it worked.
+    if (query.skin && art.kind !== 'illustration') {
+      throw new AppError(
+        404,
+        'MLBB_SKIN_NOT_FOUND',
+        `No skin or skin category "${query.skin}" for ${query.hero}.`,
+        undefined,
+        `Skin "${query.skin}" tidak ada untuk hero itu. Coba nama skin, ID, atau kategori (Collector, Epic, Aspirants, …).`,
+      );
+    }
+
+    heroUrl = art.url;
   }
 
   // Each item slot may be an item NAME/slug (resolved to its icon) or a URL.

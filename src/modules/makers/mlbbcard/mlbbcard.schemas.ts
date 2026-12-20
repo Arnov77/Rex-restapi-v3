@@ -102,18 +102,11 @@ export const MlbbCardQuery = z.object({
     .trim()
     .max(60)
     .optional()
-    .describe('Nama skin atau ID (787). Tanpa ini dipakai portrait hero.'),
-  skinCategory: MlbbSkinCategory.optional().describe(
-    'Pilih skin acak dari kategori ini (Collector, Epic, The Aspirants, …). ' +
-      'Diabaikan kalau `skin` diisi. Acak ulang tiap request kecuali `skinSeed` dipakai.',
-  ),
-  skinSeed: z.coerce
-    .number()
-    .int()
-    .min(0)
-    .max(1_000_000)
-    .optional()
-    .describe('Seed acak supaya hasil skin kategori bisa diulang (opsional).'),
+    .describe(
+      'Nama skin ("Desert Tyrant"), ID (787), ATAU nama kategori (Collector, Epic, ' +
+        'Aspirants, StarLight, …). Nama kategori dipilih acak dari skin hero yang ' +
+        'punya kategori itu. Tanpa ini dipakai portrait hero.',
+    ),
   items: z
     .string()
     .max(4096)

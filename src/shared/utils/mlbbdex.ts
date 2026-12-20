@@ -194,12 +194,14 @@ export async function resolveSkinByCategory(
   const wanted = normalise(category);
   const illustrations = detail.illustrations ?? {};
 
-  const matches = (detail.skins ?? []).filter(
-    (skin) =>
-      skin.label &&
-      normalise(skin.label) === wanted &&
-      skin.name in illustrations,
-  );
+  // 'The Aspirants' and 'Aspirants' must both work: matching is on the
+  // normalised label, so a leading article would otherwise make the shorter
+  // spelling silently miss. Also accept the plural/singular flip.
+  const matches = (detail.skins ?? []).filter((skin) => {
+    if (!skin.label || !(skin.name in illustrations)) return false;
+    const label = normalise(skin.label);
+    return label === wanted || label === `the${wanted}` || `the${label}` === wanted;
+  });
 
   if (!matches.length) return null;
 

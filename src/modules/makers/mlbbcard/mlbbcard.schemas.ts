@@ -60,7 +60,17 @@ export const MLBB_SKIN_CATEGORIES = [
   'Blazing Bounties',
 ] as const;
 
-export const MlbbSkinCategory = z.enum(MLBB_SKIN_CATEGORIES);
+/**
+ * Free-text so both 'Aspirants' and 'The Aspirants' work, plus any casing or
+ * spacing. Anything unknown is resolved against the hero's own labels, so a
+ * typo still fails loudly instead of quietly picking the portrait.
+ */
+export const MlbbSkinCategory = z
+  .string()
+  .trim()
+  .min(2)
+  .max(40)
+  .transform((v) => v.replace(/\s+/g, ' '));
 
 export const MlbbCardQuery = z.object({
   template: MlbbCardTemplate.default('t3_wanwan'),

@@ -34,7 +34,14 @@ interface HeroDetail extends HeroSummary {
     skins?: Record<string, string>;
   };
   illustrations?: Record<string, string>;
-  skins?: Array<{ id: string; name: string }>;
+  skins?: Array<{
+    id: string;
+    name: string;
+    /** Event/series label: Collector, Epic, Elite, StarLight, … */
+    label?: string | null;
+    /** Common | Exceptional | Deluxe | Exquisite | Grand | Supreme */
+    rarity?: string | null;
+  }>;
 }
 
 const listCache = new LruCache<string, HeroSummary[]>({ max: 1, ttlMs: 24 * 60 * 60 * 1000 });
@@ -151,6 +158,60 @@ export async function resolveHeroArtwork(
   return { url: absolute(portrait), hero: detail.name, kind: 'portrait' };
 }
 
+/**
+ * Skin labels the catalogue actually uses for a hero, so the card endpoint can
+ * offer them as an enum without hard-coding a list that goes stale.
+ */
+export async function listSkinCategories(input: string, signal?: AbortSignal): Promise<string[]> {
+  const slug = await findHeroSlug(input, signal);
+  if (!slug) return [];
+  const detail = await heroDetail(slug, signal);
+  const labels = new Set<string>();
+  for (const skin of detail.skins ?? []) {
+    if (skin.label) labels.add(skin.label);
+  }
+  return [...labels].sort();
+}
+
+/**
+ * Picks a skin belonging to `category` for this hero.
+ *
+ * A hero usually has several Collector skins (Khufra has one, Kagura has more),
+ * so the choice is random among them. Only skins with artwork are eligible —
+ * a skin listed without an illustration would render the hero portrait and
+ * silently ignore the request.
+ */
+export async function resolveSkinByCategory(
+  input: string,
+  category: string,
+  signal?: AbortSignal,
+  random: () => number = Math.random,
+): Promise<HeroArtwork | null> {
+  const slug = await findHeroSlug(input, signal);
+  if (!slug) return null;
+
+  const detail = await heroDetail(slug, signal);
+  const wanted = normalise(category);
+  const illustrations = detail.illustrations ?? {};
+
+  const matches = (detail.skins ?? []).filter(
+    (skin) =>
+      skin.label &&
+      normalise(skin.label) === wanted &&
+      skin.name in illustrations,
+  );
+
+  if (!matches.length) return null;
+
+  const pick = matches[Math.min(matches.length - 1, Math.floor(random() * matches.length))]!;
+  return {
+    url: absolute(illustrations[pick.name]!),
+    hero: detail.name,
+    skin: pick.name,
+    kind: 'illustration',
+  };
+}
+
 /** Names available for a hero — handy for building a skin dropdown later. */
 export async function listSkins(input: string, signal?: AbortSignal): Promise<string[]> {
   const slug = await findHeroSlug(input, signal);
@@ -214,4 +275,12 @@ export async function resolveItemIcon(
   return hit ? { url: itemIconUrl(hit.slug), name: hit.name } : null;
 }
 
-export const mlbbDex = { resolveHeroArtwork, listSkins, listItems, resolveItemIcon, itemIconUrl };
+export const mlbbDex = {
+  resolveHeroArtwork,
+  resolveSkinByCategory,
+  listSkins,
+  listSkinCategories,
+  listItems,
+  resolveItemIcon,
+  itemIconUrl,
+};

@@ -30,6 +30,31 @@ export const MlbbCardLevel = z.enum(MLBB_LEVELS.map((n) => String(n)) as [string
 export const MlbbCardMode = z.enum(MLBB_MODES);
 export const MlbbCardMedal = z.enum(MLBB_MEDALS);
 
+/**
+ * Skin categories, matching the catalogue's `label` field.
+ * Kept to labels that recur across heroes; one-off season tags (S29, M6,
+ * SpongeBob, …) are left out because a random pick there would almost always
+ * miss.
+ */
+export const MLBB_SKIN_CATEGORIES = [
+  'Collector',
+  'Epic',
+  'Elite',
+  'Special',
+  'Legend',
+  'StarLight',
+  'Luckybox',
+  'Champion',
+  'Lightborn',
+  'Valentine',
+  'Summer',
+  'Halloween',
+  'Zodiac',
+  'Lunar Festival',
+] as const;
+
+export const MlbbSkinCategory = z.enum(MLBB_SKIN_CATEGORIES);
+
 export const MlbbCardQuery = z.object({
   template: MlbbCardTemplate.default('t3_wanwan'),
   title: z.string().trim().max(60).optional(),
@@ -61,6 +86,17 @@ export const MlbbCardQuery = z.object({
     .max(60)
     .optional()
     .describe('Nama skin atau ID (787). Tanpa ini dipakai portrait hero.'),
+  skinCategory: MlbbSkinCategory.optional().describe(
+    'Pilih skin acak dari kategori ini (Collector, Epic, Aspirants, …). ' +
+      'Diabaikan kalau `skin` diisi. Acak ulang tiap request kecuali `skinSeed` dipakai.',
+  ),
+  skinSeed: z.coerce
+    .number()
+    .int()
+    .min(0)
+    .max(1_000_000)
+    .optional()
+    .describe('Seed acak supaya hasil skin kategori bisa diulang (opsional).'),
   items: z
     .string()
     .max(4096)

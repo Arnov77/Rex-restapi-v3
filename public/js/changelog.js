@@ -11,6 +11,34 @@
 
 export const FALLBACK_CHANGELOG = [
   {
+    id: '2026-12-20-new-tools',
+    date: '20 Des 2026',
+    title: 'Tiga alat baru: cari preset, kenali lagu, stalk profil',
+    items: [
+      'Preset finder: tempel link TikTok, otomatis dicarikan link preset Alight Motion dan Google Drive dari komentar.',
+      'Music recognize: kirim potongan audio atau link lagu, dapat judul, artis, album, dan cover art.',
+      'Stalk profil baru: GitHub, YouTube, dan Facebook — followers, bio, dan statistik dalam satu request.',
+    ],
+  },
+  {
+    id: '2026-12-20-screenshot-fix',
+    date: '20 Des 2026',
+    title: 'Screenshot sesuai ukuran yang diminta',
+    items: [
+      'Screenshot dengan fullPage=false sekarang benar-benar hanya menangkap satu layar, tidak lagi seluruh halaman.',
+      'Parameter darkMode juga ikut berfungsi: halaman dirender dalam mode gelap bila diminta.',
+    ],
+  },
+  {
+    id: '2026-12-20-mlbb-skin-category',
+    date: '20 Des 2026',
+    title: 'MLBB card: skin berdasarkan kategori',
+    items: [
+      'Field skin sekarang menerima nama skin, ID, atau nama kategori (Collector, Epic, Zodiac, The Aspirants, dan lainnya).',
+      'Kalau satu kategori punya beberapa skin, salah satunya dipilih otomatis secara acak.',
+    ],
+  },
+  {
     id: '2026-12-15-media-and-lyrics',
     date: '15 Des 2026',
     title: 'Pemutar video & audio di playground',

@@ -2,33 +2,33 @@
   "squad-01": {
     "templateWidth": 736,
     "templateHeight": 414,
-    "fontSize": 13,
+    "fontSize": 11,
     "p1": {
-      "xRatio": 0.218,
-      "yRatio": 0.73,
-      "markerLeftRatio": 0.168,
-      "markerRightRatio": 0.272,
+      "xRatio": 0.2323,
+      "yRatio": 0.7404,
+      "markerLeftRatio": 0.182,
+      "markerRightRatio": 0.2826,
       "textAlign": "center"
     },
     "p2": {
-      "xRatio": 0.418,
-      "yRatio": 0.798,
-      "markerLeftRatio": 0.368,
-      "markerRightRatio": 0.47,
+      "xRatio": 0.4411,
+      "yRatio": 0.8152,
+      "markerLeftRatio": 0.3909,
+      "markerRightRatio": 0.4914,
       "textAlign": "center"
     },
     "p3": {
-      "xRatio": 0.61,
-      "yRatio": 0.73,
-      "markerLeftRatio": 0.56,
-      "markerRightRatio": 0.662,
+      "xRatio": 0.629,
+      "yRatio": 0.7403,
+      "markerLeftRatio": 0.5788,
+      "markerRightRatio": 0.6793,
       "textAlign": "center"
     },
     "p4": {
-      "xRatio": 0.802,
-      "yRatio": 0.6329,
-      "markerLeftRatio": 0.752,
-      "markerRightRatio": 0.858,
+      "xRatio": 0.8163,
+      "yRatio": 0.6365,
+      "markerLeftRatio": 0.766,
+      "markerRightRatio": 0.8665,
       "textAlign": "center"
     },
     "done": true
@@ -36,33 +36,33 @@
   "squad-02": {
     "templateWidth": 736,
     "templateHeight": 414,
-    "fontSize": 13,
+    "fontSize": 11,
     "p1": {
-      "xRatio": 0.218,
-      "yRatio": 0.7355,
-      "markerLeftRatio": 0.168,
-      "markerRightRatio": 0.272,
+      "xRatio": 0.2241,
+      "yRatio": 0.7222,
+      "markerLeftRatio": 0.1739,
+      "markerRightRatio": 0.2744,
       "textAlign": "center"
     },
     "p2": {
-      "xRatio": 0.418,
-      "yRatio": 0.7923,
-      "markerLeftRatio": 0.368,
-      "markerRightRatio": 0.47,
+      "xRatio": 0.4187,
+      "yRatio": 0.797,
+      "markerLeftRatio": 0.3684,
+      "markerRightRatio": 0.469,
       "textAlign": "center"
     },
     "p3": {
-      "xRatio": 0.61,
-      "yRatio": 0.7246,
-      "markerLeftRatio": 0.56,
-      "markerRightRatio": 0.662,
+      "xRatio": 0.6141,
+      "yRatio": 0.7222,
+      "markerLeftRatio": 0.5638,
+      "markerRightRatio": 0.6644,
       "textAlign": "center"
     },
     "p4": {
-      "xRatio": 0.802,
-      "yRatio": 0.6341,
-      "markerLeftRatio": 0.752,
-      "markerRightRatio": 0.858,
+      "xRatio": 0.7952,
+      "yRatio": 0.6208,
+      "markerLeftRatio": 0.7449,
+      "markerRightRatio": 0.8455,
       "textAlign": "center"
     },
     "done": true
@@ -70,33 +70,33 @@
   "squad-03": {
     "templateWidth": 736,
     "templateHeight": 414,
-    "fontSize": 13,
+    "fontSize": 11,
     "p1": {
-      "xRatio": 0.218,
-      "yRatio": 0.7355,
-      "markerLeftRatio": 0.168,
-      "markerRightRatio": 0.272,
+      "xRatio": 0.2241,
+      "yRatio": 0.7235,
+      "markerLeftRatio": 0.1739,
+      "markerRightRatio": 0.2744,
       "textAlign": "center"
     },
     "p2": {
-      "xRatio": 0.418,
-      "yRatio": 0.7935,
-      "markerLeftRatio": 0.368,
-      "markerRightRatio": 0.47,
+      "xRatio": 0.4194,
+      "yRatio": 0.7958,
+      "markerLeftRatio": 0.3691,
+      "markerRightRatio": 0.4697,
       "textAlign": "center"
     },
     "p3": {
-      "xRatio": 0.61,
-      "yRatio": 0.7246,
-      "markerLeftRatio": 0.56,
-      "markerRightRatio": 0.662,
+      "xRatio": 0.6141,
+      "yRatio": 0.7209,
+      "markerLeftRatio": 0.5638,
+      "markerRightRatio": 0.6644,
       "textAlign": "center"
     },
     "p4": {
-      "xRatio": 0.802,
-      "yRatio": 0.6341,
-      "markerLeftRatio": 0.752,
-      "markerRightRatio": 0.858,
+      "xRatio": 0.7945,
+      "yRatio": 0.6196,
+      "markerLeftRatio": 0.7443,
+      "markerRightRatio": 0.8448,
       "textAlign": "center"
     },
     "done": true
@@ -104,33 +104,33 @@
   "squad-04": {
     "templateWidth": 736,
     "templateHeight": 414,
-    "fontSize": 13,
+    "fontSize": 11,
     "p1": {
-      "xRatio": 0.218,
-      "yRatio": 0.732,
-      "markerLeftRatio": 0.168,
-      "markerRightRatio": 0.272,
+      "xRatio": 0.1929,
+      "yRatio": 0.7404,
+      "markerLeftRatio": 0.1426,
+      "markerRightRatio": 0.2432,
       "textAlign": "center"
     },
     "p2": {
-      "xRatio": 0.418,
-      "yRatio": 0.805,
-      "markerLeftRatio": 0.368,
-      "markerRightRatio": 0.47,
+      "xRatio": 0.4099,
+      "yRatio": 0.8224,
+      "markerLeftRatio": 0.3596,
+      "markerRightRatio": 0.4601,
       "textAlign": "center"
     },
     "p3": {
-      "xRatio": 0.61,
-      "yRatio": 0.732,
-      "markerLeftRatio": 0.56,
-      "markerRightRatio": 0.662,
+      "xRatio": 0.6195,
+      "yRatio": 0.7403,
+      "markerLeftRatio": 0.5692,
+      "markerRightRatio": 0.6698,
       "textAlign": "center"
     },
     "p4": {
-      "xRatio": 0.802,
-      "yRatio": 0.6304,
-      "markerLeftRatio": 0.752,
-      "markerRightRatio": 0.858,
+      "xRatio": 0.8163,
+      "yRatio": 0.6316,
+      "markerLeftRatio": 0.766,
+      "markerRightRatio": 0.8665,
       "textAlign": "center"
     },
     "done": true
@@ -138,33 +138,33 @@
   "squad-05": {
     "templateWidth": 735,
     "templateHeight": 414,
-    "fontSize": 13,
+    "fontSize": 11,
     "p1": {
-      "xRatio": 0.218,
-      "yRatio": 0.7174,
-      "markerLeftRatio": 0.168,
-      "markerRightRatio": 0.272,
+      "xRatio": 0.2173,
+      "yRatio": 0.7162,
+      "markerLeftRatio": 0.167,
+      "markerRightRatio": 0.2677,
       "textAlign": "center"
     },
     "p2": {
-      "xRatio": 0.418,
-      "yRatio": 0.7971,
-      "markerLeftRatio": 0.368,
-      "markerRightRatio": 0.47,
+      "xRatio": 0.4275,
+      "yRatio": 0.7982,
+      "markerLeftRatio": 0.3772,
+      "markerRightRatio": 0.4779,
       "textAlign": "center"
     },
     "p3": {
-      "xRatio": 0.61,
-      "yRatio": 0.7174,
-      "markerLeftRatio": 0.56,
-      "markerRightRatio": 0.662,
+      "xRatio": 0.6399,
+      "yRatio": 0.7185,
+      "markerLeftRatio": 0.5896,
+      "markerRightRatio": 0.6903,
       "textAlign": "center"
     },
     "p4": {
-      "xRatio": 0.802,
-      "yRatio": 0.6087,
-      "markerLeftRatio": 0.752,
-      "markerRightRatio": 0.858,
+      "xRatio": 0.8346,
+      "yRatio": 0.6075,
+      "markerLeftRatio": 0.7843,
+      "markerRightRatio": 0.885,
       "textAlign": "center"
     },
     "done": true
@@ -172,33 +172,33 @@
   "squad-06": {
     "templateWidth": 736,
     "templateHeight": 415,
-    "fontSize": 15,
+    "fontSize": 11,
     "p1": {
-      "xRatio": 0.118,
-      "yRatio": 0.8108,
-      "markerLeftRatio": 0.06,
-      "markerRightRatio": 0.195,
+      "xRatio": 0.1236,
+      "yRatio": 0.8078,
+      "markerLeftRatio": 0.0733,
+      "markerRightRatio": 0.1739,
       "textAlign": "center"
     },
     "p2": {
-      "xRatio": 0.375,
-      "yRatio": 0.9048,
-      "markerLeftRatio": 0.315,
-      "markerRightRatio": 0.45,
+      "xRatio": 0.3841,
+      "yRatio": 0.9043,
+      "markerLeftRatio": 0.3338,
+      "markerRightRatio": 0.4343,
       "textAlign": "center"
     },
     "p3": {
-      "xRatio": 0.648,
-      "yRatio": 0.8072,
-      "markerLeftRatio": 0.585,
-      "markerRightRatio": 0.72,
+      "xRatio": 0.6562,
+      "yRatio": 0.8077,
+      "markerLeftRatio": 0.6059,
+      "markerRightRatio": 0.7065,
       "textAlign": "center"
     },
     "p4": {
-      "xRatio": 0.89,
-      "yRatio": 0.6711,
-      "markerLeftRatio": 0.825,
-      "markerRightRatio": 0.96,
+      "xRatio": 0.8876,
+      "yRatio": 0.6714,
+      "markerLeftRatio": 0.8373,
+      "markerRightRatio": 0.9379,
       "textAlign": "center"
     },
     "done": true
@@ -206,33 +206,33 @@
   "squad-07": {
     "templateWidth": 736,
     "templateHeight": 415,
-    "fontSize": 15,
+    "fontSize": 11,
     "p1": {
-      "xRatio": 0.118,
-      "yRatio": 0.8084,
-      "markerLeftRatio": 0.06,
-      "markerRightRatio": 0.195,
+      "xRatio": 0.125,
+      "yRatio": 0.8078,
+      "markerLeftRatio": 0.0747,
+      "markerRightRatio": 0.1752,
       "textAlign": "center"
     },
     "p2": {
-      "xRatio": 0.375,
-      "yRatio": 0.906,
-      "markerLeftRatio": 0.315,
-      "markerRightRatio": 0.45,
+      "xRatio": 0.3841,
+      "yRatio": 0.9043,
+      "markerLeftRatio": 0.3338,
+      "markerRightRatio": 0.4343,
       "textAlign": "center"
     },
     "p3": {
-      "xRatio": 0.648,
-      "yRatio": 0.8072,
-      "markerLeftRatio": 0.585,
-      "markerRightRatio": 0.72,
+      "xRatio": 0.6562,
+      "yRatio": 0.8077,
+      "markerLeftRatio": 0.6059,
+      "markerRightRatio": 0.7065,
       "textAlign": "center"
     },
     "p4": {
-      "xRatio": 0.89,
-      "yRatio": 0.6711,
-      "markerLeftRatio": 0.825,
-      "markerRightRatio": 0.96,
+      "xRatio": 0.8896,
+      "yRatio": 0.6726,
+      "markerLeftRatio": 0.8394,
+      "markerRightRatio": 0.9399,
       "textAlign": "center"
     },
     "done": true
@@ -240,33 +240,33 @@
   "squad-08": {
     "templateWidth": 736,
     "templateHeight": 414,
-    "fontSize": 13,
+    "fontSize": 11,
     "p1": {
-      "xRatio": 0.218,
-      "yRatio": 0.7283,
-      "markerLeftRatio": 0.168,
-      "markerRightRatio": 0.272,
+      "xRatio": 0.2255,
+      "yRatio": 0.7307,
+      "markerLeftRatio": 0.1752,
+      "markerRightRatio": 0.2758,
       "textAlign": "center"
     },
     "p2": {
-      "xRatio": 0.418,
-      "yRatio": 0.8043,
-      "markerLeftRatio": 0.368,
-      "markerRightRatio": 0.47,
+      "xRatio": 0.4275,
+      "yRatio": 0.8055,
+      "markerLeftRatio": 0.3773,
+      "markerRightRatio": 0.4778,
       "textAlign": "center"
     },
     "p3": {
-      "xRatio": 0.61,
-      "yRatio": 0.7246,
-      "markerLeftRatio": 0.56,
-      "markerRightRatio": 0.662,
+      "xRatio": 0.6297,
+      "yRatio": 0.7306,
+      "markerLeftRatio": 0.5794,
+      "markerRightRatio": 0.68,
       "textAlign": "center"
     },
     "p4": {
-      "xRatio": 0.802,
-      "yRatio": 0.6256,
-      "markerLeftRatio": 0.752,
-      "markerRightRatio": 0.858,
+      "xRatio": 0.8197,
+      "yRatio": 0.6268,
+      "markerLeftRatio": 0.7694,
+      "markerRightRatio": 0.8699,
       "textAlign": "center"
     },
     "done": true
@@ -274,33 +274,33 @@
   "squad-09": {
     "templateWidth": 736,
     "templateHeight": 414,
-    "fontSize": 13,
+    "fontSize": 11,
     "p1": {
-      "xRatio": 0.218,
-      "yRatio": 0.728,
-      "markerLeftRatio": 0.168,
-      "markerRightRatio": 0.272,
+      "xRatio": 0.2248,
+      "yRatio": 0.7307,
+      "markerLeftRatio": 0.1745,
+      "markerRightRatio": 0.2751,
       "textAlign": "center"
     },
     "p2": {
-      "xRatio": 0.418,
-      "yRatio": 0.8068,
-      "markerLeftRatio": 0.368,
-      "markerRightRatio": 0.47,
+      "xRatio": 0.4269,
+      "yRatio": 0.8091,
+      "markerLeftRatio": 0.3766,
+      "markerRightRatio": 0.4771,
       "textAlign": "center"
     },
     "p3": {
-      "xRatio": 0.61,
-      "yRatio": 0.7331,
-      "markerLeftRatio": 0.56,
-      "markerRightRatio": 0.662,
+      "xRatio": 0.6304,
+      "yRatio": 0.7318,
+      "markerLeftRatio": 0.5801,
+      "markerRightRatio": 0.6807,
       "textAlign": "center"
     },
     "p4": {
-      "xRatio": 0.802,
-      "yRatio": 0.6159,
-      "markerLeftRatio": 0.752,
-      "markerRightRatio": 0.858,
+      "xRatio": 0.8183,
+      "yRatio": 0.628,
+      "markerLeftRatio": 0.768,
+      "markerRightRatio": 0.8686,
       "textAlign": "center"
     },
     "done": true
@@ -308,33 +308,33 @@
   "squad-10": {
     "templateWidth": 736,
     "templateHeight": 414,
-    "fontSize": 13,
+    "fontSize": 11,
     "p1": {
-      "xRatio": 0.218,
-      "yRatio": 0.7343,
-      "markerLeftRatio": 0.168,
-      "markerRightRatio": 0.272,
+      "xRatio": 0.2241,
+      "yRatio": 0.7319,
+      "markerLeftRatio": 0.1739,
+      "markerRightRatio": 0.2744,
       "textAlign": "center"
     },
     "p2": {
-      "xRatio": 0.418,
-      "yRatio": 0.8068,
-      "markerLeftRatio": 0.368,
-      "markerRightRatio": 0.47,
+      "xRatio": 0.4269,
+      "yRatio": 0.8079,
+      "markerLeftRatio": 0.3766,
+      "markerRightRatio": 0.4771,
       "textAlign": "center"
     },
     "p3": {
-      "xRatio": 0.61,
-      "yRatio": 0.7331,
-      "markerLeftRatio": 0.56,
-      "markerRightRatio": 0.662,
+      "xRatio": 0.6297,
+      "yRatio": 0.7318,
+      "markerLeftRatio": 0.5794,
+      "markerRightRatio": 0.68,
       "textAlign": "center"
     },
     "p4": {
-      "xRatio": 0.802,
-      "yRatio": 0.6377,
-      "markerLeftRatio": 0.752,
-      "markerRightRatio": 0.858,
+      "xRatio": 0.819,
+      "yRatio": 0.6268,
+      "markerLeftRatio": 0.7687,
+      "markerRightRatio": 0.8693,
       "textAlign": "center"
     },
     "done": true

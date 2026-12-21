@@ -61,6 +61,7 @@ import spotifyMetaRoutes from './modules/spotify/spotify.routes.js';
 import mlbbCardRoutes from './modules/makers/mlbbcard/mlbbcard.routes.js';
 import fakeffRoutes from './modules/makers/fakeff/fakeff.routes.js';
 import fakeffduoRoutes from './modules/makers/fakeffduo/fakeffduo.routes.js';
+import fakeffsquadRoutes from './modules/makers/fakeffsquad/fakeffsquad.routes.js';
 
 //=======[AI]=======
 import imagegenRoutes from './modules/ai/imagegen/imagegen.routes.js';
@@ -289,6 +290,7 @@ export async function buildApp(opts: BuildOpts = {}): Promise<FastifyInstance> {
   await app.register(mlbbCardRoutes, { prefix: '/api/maker/mlbb-card' });
   await app.register(fakeffRoutes, { prefix: '/api/maker/fakeff' });
   await app.register(fakeffduoRoutes, { prefix: '/api/maker/fakeffduo' });
+  await app.register(fakeffsquadRoutes, { prefix: '/api/maker/fakeffsquad' });
   
   //=======[AI]======
   await app.register(imagegenRoutes, { prefix: '/api/ai/imagegen' });

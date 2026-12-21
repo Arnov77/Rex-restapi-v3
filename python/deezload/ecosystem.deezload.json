@@ -1,0 +1,18 @@
+{
+  "apps": [
+    {
+      "name": "deezload-service",
+      "cwd": "/root/Rex-restapi-v3/python/deezload",
+      "script": "venv/bin/uvicorn",
+      "args": "deezload_service:app --host 127.0.0.1 --port 8001",
+      "interpreter": "none",
+      "autorestart": true,
+      "max_restarts": 10,
+      "restart_delay": 5000,
+      "out_file": "/root/Rex-restapi-v3/python/deezload/logs/deezload-out.log",
+      "error_file": "/root/Rex-restapi-v3/python/deezload/logs/deezload-err.log",
+      "merge_logs": true,
+      "time": true
+    }
+  ]
+}

@@ -1,0 +1,422 @@
+{
+  "duo-01": {
+    "templateWidth": 735,
+    "templateHeight": 1307,
+    "fontSize": 28,
+    "p1": {
+      "xRatio": 0.2327,
+      "yRatio": 0.7957,
+      "markerLeftRatio": 0.084,
+      "markerRightRatio": 0.425,
+      "textAlign": "center"
+    },
+    "p2": {
+      "xRatio": 0.8408,
+      "yRatio": 0.7223,
+      "markerLeftRatio": 0.68,
+      "markerRightRatio": 0.99,
+      "textAlign": "center"
+    },
+    "done": true
+  },
+  "duo-02": {
+    "templateWidth": 736,
+    "templateHeight": 1308,
+    "fontSize": 28,
+    "p1": {
+      "xRatio": 0.2327,
+      "yRatio": 0.7966,
+      "markerLeftRatio": 0.088,
+      "markerRightRatio": 0.378,
+      "textAlign": "center"
+    },
+    "p2": {
+      "xRatio": 0.8408,
+      "yRatio": 0.7236,
+      "markerLeftRatio": 0.68,
+      "markerRightRatio": 0.99,
+      "textAlign": "center"
+    },
+    "done": true
+  },
+  "duo-03": {
+    "templateWidth": 720,
+    "templateHeight": 1280,
+    "fontSize": 28,
+    "p1": {
+      "xRatio": 0.2327,
+      "yRatio": 0.7957,
+      "markerLeftRatio": 0.084,
+      "markerRightRatio": 0.425,
+      "textAlign": "center"
+    },
+    "p2": {
+      "xRatio": 0.8408,
+      "yRatio": 0.7223,
+      "markerLeftRatio": 0.68,
+      "markerRightRatio": 0.99,
+      "textAlign": "center"
+    },
+    "done": true
+  },
+  "duo-04": {
+    "templateWidth": 736,
+    "templateHeight": 1308,
+    "fontSize": 28,
+    "p1": {
+      "xRatio": 0.2327,
+      "yRatio": 0.8123,
+      "markerLeftRatio": 0.088,
+      "markerRightRatio": 0.378,
+      "textAlign": "center"
+    },
+    "p2": {
+      "xRatio": 0.8408,
+      "yRatio": 0.7378,
+      "markerLeftRatio": 0.68,
+      "markerRightRatio": 0.99,
+      "textAlign": "center"
+    },
+    "done": true
+  },
+  "duo-05": {
+    "templateWidth": 736,
+    "templateHeight": 1308,
+    "fontSize": 28,
+    "p1": {
+      "xRatio": 0.2327,
+      "yRatio": 0.7963,
+      "markerLeftRatio": 0.084,
+      "markerRightRatio": 0.425,
+      "textAlign": "center"
+    },
+    "p2": {
+      "xRatio": 0.8408,
+      "yRatio": 0.7225,
+      "markerLeftRatio": 0.68,
+      "markerRightRatio": 0.99,
+      "textAlign": "center"
+    },
+    "done": true
+  },
+  "duo-06": {
+    "templateWidth": 736,
+    "templateHeight": 1306,
+    "fontSize": 28,
+    "p1": {
+      "xRatio": 0.2327,
+      "yRatio": 0.7963,
+      "markerLeftRatio": 0.088,
+      "markerRightRatio": 0.378,
+      "textAlign": "center"
+    },
+    "p2": {
+      "xRatio": 0.8408,
+      "yRatio": 0.7228,
+      "markerLeftRatio": 0.68,
+      "markerRightRatio": 0.99,
+      "textAlign": "center"
+    },
+    "done": true
+  },
+  "duo-07": {
+    "templateWidth": 735,
+    "templateHeight": 1306,
+    "fontSize": 28,
+    "p1": {
+      "xRatio": 0.2327,
+      "yRatio": 0.7956,
+      "markerLeftRatio": 0.088,
+      "markerRightRatio": 0.378,
+      "textAlign": "center"
+    },
+    "p2": {
+      "xRatio": 0.8408,
+      "yRatio": 0.7228,
+      "markerLeftRatio": 0.68,
+      "markerRightRatio": 0.99,
+      "textAlign": "center"
+    },
+    "done": true
+  },
+  "duo-08": {
+    "templateWidth": 736,
+    "templateHeight": 1308,
+    "fontSize": 28,
+    "p1": {
+      "xRatio": 0.2327,
+      "yRatio": 0.7957,
+      "markerLeftRatio": 0.084,
+      "markerRightRatio": 0.425,
+      "textAlign": "center"
+    },
+    "p2": {
+      "xRatio": 0.8408,
+      "yRatio": 0.7229,
+      "markerLeftRatio": 0.68,
+      "markerRightRatio": 0.99,
+      "textAlign": "center"
+    },
+    "done": true
+  },
+  "duo-09": {
+    "templateWidth": 735,
+    "templateHeight": 1307,
+    "fontSize": 28,
+    "p1": {
+      "xRatio": 0.2327,
+      "yRatio": 0.7957,
+      "markerLeftRatio": 0.084,
+      "markerRightRatio": 0.425,
+      "textAlign": "center"
+    },
+    "p2": {
+      "xRatio": 0.8408,
+      "yRatio": 0.7223,
+      "markerLeftRatio": 0.68,
+      "markerRightRatio": 0.99,
+      "textAlign": "center"
+    },
+    "done": true
+  },
+  "duo-10": {
+    "templateWidth": 736,
+    "templateHeight": 1308,
+    "fontSize": 28,
+    "p1": {
+      "xRatio": 0.2327,
+      "yRatio": 0.7966,
+      "markerLeftRatio": 0.084,
+      "markerRightRatio": 0.425,
+      "textAlign": "center"
+    },
+    "p2": {
+      "xRatio": 0.8408,
+      "yRatio": 0.7225,
+      "markerLeftRatio": 0.68,
+      "markerRightRatio": 0.99,
+      "textAlign": "center"
+    },
+    "done": true
+  },
+  "duo-11": {
+    "templateWidth": 736,
+    "templateHeight": 1308,
+    "fontSize": 28,
+    "p1": {
+      "xRatio": 0.2327,
+      "yRatio": 0.7951,
+      "markerLeftRatio": 0.084,
+      "markerRightRatio": 0.425,
+      "textAlign": "center"
+    },
+    "p2": {
+      "xRatio": 0.8408,
+      "yRatio": 0.7225,
+      "markerLeftRatio": 0.68,
+      "markerRightRatio": 0.99,
+      "textAlign": "center"
+    },
+    "done": true
+  },
+  "duo-12": {
+    "templateWidth": 736,
+    "templateHeight": 1308,
+    "fontSize": 28,
+    "p1": {
+      "xRatio": 0.2327,
+      "yRatio": 0.7966,
+      "markerLeftRatio": 0.084,
+      "markerRightRatio": 0.425,
+      "textAlign": "center"
+    },
+    "p2": {
+      "xRatio": 0.8408,
+      "yRatio": 0.7221,
+      "markerLeftRatio": 0.68,
+      "markerRightRatio": 0.99,
+      "textAlign": "center"
+    },
+    "done": true
+  },
+  "duo-13": {
+    "templateWidth": 736,
+    "templateHeight": 1308,
+    "fontSize": 28,
+    "p1": {
+      "xRatio": 0.2327,
+      "yRatio": 0.7963,
+      "markerLeftRatio": 0.084,
+      "markerRightRatio": 0.425,
+      "textAlign": "center"
+    },
+    "p2": {
+      "xRatio": 0.8408,
+      "yRatio": 0.7229,
+      "markerLeftRatio": 0.68,
+      "markerRightRatio": 0.99,
+      "textAlign": "center"
+    },
+    "done": true
+  },
+  "duo-14": {
+    "templateWidth": 736,
+    "templateHeight": 1308,
+    "fontSize": 28,
+    "p1": {
+      "xRatio": 0.2327,
+      "yRatio": 0.7963,
+      "markerLeftRatio": 0.084,
+      "markerRightRatio": 0.425,
+      "textAlign": "center"
+    },
+    "p2": {
+      "xRatio": 0.8408,
+      "yRatio": 0.7229,
+      "markerLeftRatio": 0.68,
+      "markerRightRatio": 0.99,
+      "textAlign": "center"
+    },
+    "done": true
+  },
+  "duo-15": {
+    "templateWidth": 736,
+    "templateHeight": 1308,
+    "fontSize": 28,
+    "p1": {
+      "xRatio": 0.2327,
+      "yRatio": 0.7978,
+      "markerLeftRatio": 0.084,
+      "markerRightRatio": 0.425,
+      "textAlign": "center"
+    },
+    "p2": {
+      "xRatio": 0.8408,
+      "yRatio": 0.7263,
+      "markerLeftRatio": 0.68,
+      "markerRightRatio": 0.99,
+      "textAlign": "center"
+    },
+    "done": true
+  },
+  "duo-16": {
+    "templateWidth": 736,
+    "templateHeight": 1308,
+    "fontSize": 28,
+    "p1": {
+      "xRatio": 0.2327,
+      "yRatio": 0.7955,
+      "markerLeftRatio": 0.084,
+      "markerRightRatio": 0.425,
+      "textAlign": "center"
+    },
+    "p2": {
+      "xRatio": 0.8408,
+      "yRatio": 0.7217,
+      "markerLeftRatio": 0.68,
+      "markerRightRatio": 0.99,
+      "textAlign": "center"
+    },
+    "done": true
+  },
+  "duo-17": {
+    "templateWidth": 736,
+    "templateHeight": 1306,
+    "fontSize": 28,
+    "p1": {
+      "xRatio": 0.2327,
+      "yRatio": 0.7959,
+      "markerLeftRatio": 0.084,
+      "markerRightRatio": 0.425,
+      "textAlign": "center"
+    },
+    "p2": {
+      "xRatio": 0.8408,
+      "yRatio": 0.7224,
+      "markerLeftRatio": 0.68,
+      "markerRightRatio": 0.99,
+      "textAlign": "center"
+    },
+    "done": true
+  },
+  "duo-18": {
+    "templateWidth": 736,
+    "templateHeight": 1308,
+    "fontSize": 28,
+    "p1": {
+      "xRatio": 0.2327,
+      "yRatio": 0.7963,
+      "markerLeftRatio": 0.084,
+      "markerRightRatio": 0.425,
+      "textAlign": "center"
+    },
+    "p2": {
+      "xRatio": 0.8408,
+      "yRatio": 0.7229,
+      "markerLeftRatio": 0.68,
+      "markerRightRatio": 0.99,
+      "textAlign": "center"
+    },
+    "done": true
+  },
+  "duo-19": {
+    "templateWidth": 736,
+    "templateHeight": 1308,
+    "fontSize": 28,
+    "p1": {
+      "xRatio": 0.2327,
+      "yRatio": 0.7959,
+      "markerLeftRatio": 0.084,
+      "markerRightRatio": 0.425,
+      "textAlign": "center"
+    },
+    "p2": {
+      "xRatio": 0.8408,
+      "yRatio": 0.7221,
+      "markerLeftRatio": 0.68,
+      "markerRightRatio": 0.99,
+      "textAlign": "center"
+    },
+    "done": true
+  },
+  "duo-20": {
+    "templateWidth": 735,
+    "templateHeight": 1307,
+    "fontSize": 28,
+    "p1": {
+      "xRatio": 0.2327,
+      "yRatio": 0.7957,
+      "markerLeftRatio": 0.084,
+      "markerRightRatio": 0.425,
+      "textAlign": "center"
+    },
+    "p2": {
+      "xRatio": 0.8408,
+      "yRatio": 0.7223,
+      "markerLeftRatio": 0.68,
+      "markerRightRatio": 0.99,
+      "textAlign": "center"
+    },
+    "done": true
+  },
+  "duo-21": {
+    "templateWidth": 736,
+    "templateHeight": 1308,
+    "fontSize": 28,
+    "p1": {
+      "xRatio": 0.2327,
+      "yRatio": 0.7959,
+      "markerLeftRatio": 0.088,
+      "markerRightRatio": 0.378,
+      "textAlign": "center"
+    },
+    "p2": {
+      "xRatio": 0.8408,
+      "yRatio": 0.7225,
+      "markerLeftRatio": 0.68,
+      "markerRightRatio": 0.99,
+      "textAlign": "center"
+    },
+    "done": true
+  }
+}

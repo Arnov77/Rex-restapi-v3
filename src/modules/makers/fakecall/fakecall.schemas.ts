@@ -17,9 +17,22 @@ export const FakeCallQuery = z.object({
   duration: z
     .string()
     .trim()
-    .regex(/^\d{1,2}:\d{2}$/, 'Format durasi mm:ss, mis. 0:18')
+    .regex(
+      /^(?:\d{1,2}:)?\d{1,2}:\d{2}$/,
+      'Format durasi m:ss, mm:ss, atau hh:mm:ss — mis. 0:18, 12:45, 1:02:30',
+    )
     .default('0:18')
-    .describe('Durasi panggilan berjalan, format m:ss atau mm:ss.'),
+    .describe(
+      'Durasi panggilan, format m:ss, mm:ss, atau hh:mm:ss (mis. 1:02:30). ' +
+        'Tampil apa adanya di bawah nama.',
+    )
+    .transform((v) => {
+      // WhatsApp counts up from zero: drop a leading "00:" so 0:00:18 shows as
+      // 0:18 rather than a timecode. Hours stay when they are real.
+      const m = v.match(/^(\d{1,2}):(\d{1,2}):(\d{2})$/);
+      if (!m) return v;
+      return Number(m[1]) === 0 ? `${Number(m[2])}:${m[3]}` : v;
+    }),
   profile: z
     .string()
     .trim()

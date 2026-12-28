@@ -54,7 +54,7 @@ async function avatarDataUri(url: string): Promise<string | null> {
 export async function generate(opts: FakeCallQuery): Promise<FakeCallResult> {
   if (opts.profile) await assertPublicUrl(opts.profile);
 
-  const key = `${opts.name}|${opts.duration}|${opts.profile ?? ''}|${opts.format}|${opts.quality}`;
+  const key = `${opts.platform}|${opts.name}|${opts.duration}|${opts.profile ?? ''}|${opts.format}|${opts.quality}`;
   const cached = cache.get(key);
   if (cached) return cached;
 
@@ -76,6 +76,7 @@ async function renderOnce(opts: FakeCallQuery): Promise<FakeCallResult> {
   const avatar = opts.profile ? await avatarDataUri(opts.profile) : null;
 
   const svg = renderFakeCallSvg({
+    platform: opts.platform,
     name: opts.name,
     duration: opts.duration,
     avatarDataUri: avatar ?? undefined,

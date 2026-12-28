@@ -1,13 +1,19 @@
 import { z } from 'zod';
 
 /**
- * Fake WhatsApp incoming-call screen.
+ * Fake WhatsApp incoming-call screen, Android or iOS skin.
  *
- * The artwork is a fixed 720x1280 SVG; only three things vary, matching the
- * slots it exposes: the caller's name, the call duration under it, and the
- * avatar in the middle.
+ * Both artworks are 720x1280 and expose the same three slots — name, the
+ * running duration under it, and the circular avatar — so the parameters are
+ * shared and only the SVG differs.
  */
+export const FAKE_CALL_PLATFORMS = ['android', 'ios'] as const;
+
 export const FakeCallQuery = z.object({
+  platform: z
+    .enum(FAKE_CALL_PLATFORMS)
+    .default('android')
+    .describe('Tampilan: android (dasar) atau ios (status bar & dock ala iPhone).'),
   name: z
     .string()
     .trim()

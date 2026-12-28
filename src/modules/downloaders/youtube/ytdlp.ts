@@ -63,7 +63,7 @@ setInterval(() => {
   } catch { /* ignore */ }
 }, 10 * 60 * 1000).unref();
 
-function getCookiesPath(): string | null {
+export function getCookiesPath(): string | null {
   const env = loadEnv();
   const p = resolve(process.cwd(), env.YTDLP_COOKIES_PATH);
   return existsSync(p) ? p : null;

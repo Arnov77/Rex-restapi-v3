@@ -1,4 +1,4 @@
-import { BadRequest } from '@shared/errors.js';
+import { AppError, BadRequest } from '@shared/errors.js';
 import { ssrfSafeFetch } from '@shared/utils/ssrfFetch.js';
 import { ytdlpGetInfo } from '../youtube/ytdlp.js';
 
@@ -81,6 +81,15 @@ async function scrapeImagePin(pinId: string): Promise<PinterestResult> {
   };
 }
 
+export interface PinterestVideoPin {
+  pinId: string;
+  /** Canonical pin page — the video is fetched from here, not from an m3u8. */
+  pageUrl: string;
+  title: string | null;
+  author: { name: string; username: string };
+  thumbnail: string | null;
+}
+
 export async function downloadPinterest(url: string): Promise<PinterestResult> {
   const { pinId, canonical } = await resolveUrl(url);
 
@@ -88,6 +97,26 @@ export async function downloadPinterest(url: string): Promise<PinterestResult> {
   try {
     const info = await ytdlpGetInfo(canonical);
     if (info.media.length > 0) {
+      // Pinterest gives HLS only, and video/audio arrive as separate streams.
+      // Those URLs are playlists, not media — returning them with a video
+      // content type is what made the player refuse the file. The route
+      // downloads and muxes instead, so only images are passed through.
+      const images = info.media.filter((m) => m.type === 'image');
+      const hasVideo = info.media.some((m) => m.type === 'video');
+
+      if (hasVideo || images.length === 0) {
+        throw Object.assign(new Error('PINTEREST_VIDEO_PIN'), {
+          __videoPin: true,
+          pageUrl: canonical,
+          pinMeta: {
+            id: pinId,
+            title: info.title !== 'Untitled' ? info.title : null,
+            author: info.author,
+            thumbnail: info.thumbnail,
+          },
+        });
+      }
+
       return {
         id: pinId,
         title: info.title !== 'Untitled' ? info.title : null,
@@ -95,12 +124,32 @@ export async function downloadPinterest(url: string): Promise<PinterestResult> {
         author: info.author,
         board: null,
         thumbnail: info.thumbnail,
-        media: info.media.filter((m): m is typeof m & { type: 'image' | 'video' } => m.type === 'image' || m.type === 'video'),
+        media: images.map((m) => ({
+          type: 'image' as const,
+          url: m.url,
+          ...(m.quality ? { quality: m.quality } : {}),
+        })),
       };
     }
   } catch (err: any) {
-    // Kalau bukan video pin, fallback ke scraping
-    const isImagePin = /no video formats found/i.test(err.message ?? '');
+    // Grafik video: rute akan mengunduh + mux sendiri.
+    if (err?.__videoPin) throw err;
+
+    const msg = err.message ?? '';
+
+    // Pin yang dihapus / privat: yt-dlp balas 404. Jangan teruskan sebagai 500.
+    if (/HTTP Error 404|NotFound/i.test(msg)) {
+      throw new AppError(
+        404,
+        'PINTEREST_PIN_NOT_FOUND',
+        `Pin ${pinId} tidak ditemukan (mungkin sudah dihapus atau privat)`,
+        undefined,
+        'Pin Pinterest itu tidak bisa diakses — kemungkinan sudah dihapus atau privat.',
+      );
+    }
+
+    // Kalau bukan video pin, fallback ke scraping gambar
+    const isImagePin = /no video formats found/i.test(msg);
     if (!isImagePin) throw err;
   }
 

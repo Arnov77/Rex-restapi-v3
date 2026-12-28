@@ -23,8 +23,27 @@ const SCREEN_W = 720;
 const SCREEN_H = 1280;
 const MAX_AVATAR_BYTES = 4 * 1024 * 1024;
 
-const cache = new LruCache<string, FakeCallResult>({ max: 200, ttlMs: 30 * 60 * 1000 });
+// iOS artwork carries the current time in its status bar, so a long TTL would
+// hand back a stale clock. One minute keeps it honest without a cache miss on
+// every request.
+const cache = new LruCache<string, FakeCallResult>({ max: 200, ttlMs: 60 * 1000 });
 const inflight = new Map<string, Promise<FakeCallResult>>();
+
+/**
+ * Current time as a status-bar clock, e.g. "14:07".
+ *
+ * Fixed to Asia/Jakarta: the callers are Indonesian and the spoof only reads
+ * convincingly if the clock matches the time on the phone looking at it.
+ */
+function currentClock(): string {
+  const parts = new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'Asia/Jakarta',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+  }).format(new Date());
+  return parts;
+}
 
 /** The photo is cropped into a circle, so a small source is plenty. */
 async function avatarDataUri(url: string): Promise<string | null> {
@@ -77,6 +96,7 @@ async function renderOnce(opts: FakeCallQuery): Promise<FakeCallResult> {
 
   const svg = renderFakeCallSvg({
     platform: opts.platform,
+    clock: currentClock(),
     name: opts.name,
     duration: opts.duration,
     avatarDataUri: avatar ?? undefined,

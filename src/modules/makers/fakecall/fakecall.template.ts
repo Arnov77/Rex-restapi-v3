@@ -37,12 +37,16 @@ function esc(value: string): string {
  */
 const SLOTS = {
   android: {
+    /** Android skin has no status-bar clock. */
+    clock: null,
     name: /(<text x="360" y="60"[^>]*>)[^<]*(<\/text>)/,
     duration: /(<text x="360" y="96"[^>]*>)[^<]*(<\/text>)/,
     // Android's silhouette is translated differently from iOS's.
     silhouette: /<g fill="#5c6c75" transform="translate\(290, 490\) scale\(5\.8\)" opacity="0\.55">[\s\S]*?<\/g>/,
   },
   ios: {
+    // Status-bar clock, top left — always the current time.
+    clock: /(<text x="72" y="54"[^>]*>)[^<]*(<\/text>)/,
     name: /(<text x="360" y="130"[^>]*>)[^<]*(<\/text>)/,
     duration: /(<text x="360" y="168"[^>]*>)[^<]*(<\/text>)/,
     silhouette: /<g fill="#5c6c75" transform="translate\(290, 500\) scale\(5\.8\)" opacity="0\.55">[\s\S]*?<\/g>/,
@@ -53,6 +57,8 @@ export interface FakeCallSvgOptions {
   platform: FakeCallQuery['platform'];
   name: string;
   duration: string;
+  /** Status-bar time for skins that show one, e.g. "14:07". */
+  clock?: string;
   /** data: URI of the already-inlined avatar, when one was supplied. */
   avatarDataUri?: string;
 }
@@ -68,10 +74,17 @@ export function renderFakeCallSvg({
   platform,
   name,
   duration,
+  clock,
   avatarDataUri,
 }: FakeCallSvgOptions): string {
   const slots = SLOTS[platform];
   let svg = template(platform);
+
+  // The status-bar clock is the moment the user renders, not a fixed 9:41 —
+  // a screenshot claiming 9:41 every time is the easiest way to spot a fake.
+  if (slots.clock && clock) {
+    svg = svg.replace(slots.clock, `$1${esc(clock)}$2`);
+  }
 
   svg = svg.replace(slots.name, `$1${esc(name)}$2`);
   svg = svg.replace(slots.duration, `$1${esc(duration)}$2`);

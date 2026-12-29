@@ -168,6 +168,12 @@ export async function sendUpstream(
 ): Promise<unknown> {
   const maxBytes = loadEnv().DOWNLOAD_MAX_BYTES;
   if (!upstream.ok && upstream.status !== 206) {
+    // Log the target and the CDN's answer: a bare 502 with no context made a
+    // blocked TikTok CDN indistinguishable from a broken link.
+    req.log.warn(
+      { status: upstream.status, target: payload.url.slice(0, 120) },
+      'proxy upstream refused',
+    );
     return reply.code(502).send({
       ok: false,
       error: { message: `Upstream returned ${upstream.status}` },
@@ -206,6 +212,9 @@ export async function sendUpstream(
   // Enforce the byte cap on the actual streamed bytes (header is spoofable).
   const limiter = createByteLimiter(maxBytes);
   const nodeStream = Readable.fromWeb(upstream.body as any);
-  nodeStream.on('error', (err) => limiter.destroy(err));
+  nodeStream.on('error', (err) => {
+    req.log.warn({ err: err.message, target: payload.url.slice(0, 120) }, 'proxy stream error');
+    limiter.destroy(err);
+  });
   return reply.send(nodeStream.pipe(limiter));
 }

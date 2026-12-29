@@ -19,6 +19,8 @@ import { apifyRunSync } from '@shared/utils/apify.js';
 import { LruCache } from '@shared/utils/lruCache.js';
 import { AppError } from '@shared/errors.js';
 import { assertPublicUrl } from '@shared/utils/ssrfGuard.js';
+import { getCookiesPath } from '../youtube/ytdlp.js';
+import { resolveTiktokWithYtdlp } from './tiktok.ytdlp.js';
 import { loadEnv } from '../../../config/env.js';
 
 export interface TiktokResult {
@@ -27,6 +29,17 @@ export interface TiktokResult {
   thumbnail: string | null;
   duration: number | null;
   media: Array<{ type: 'video' | 'audio' | 'image'; url: string; quality?: string }>;
+  /** Engagement figures — only yt-dlp provides these. */
+  id?: string | null;
+  description?: string | null;
+  uploadDate?: string | null;
+  views?: number | null;
+  likes?: number | null;
+  comments?: number | null;
+  shares?: number | null;
+  music?: string | null;
+  width?: number | null;
+  height?: number | null;
 }
 
 const APIFY_ACTOR = 'clockworks~tiktok-scraper';
@@ -40,11 +53,26 @@ interface ApifyLookup {
   /** Slideshow/photo URLs, in post order. Empty for video posts. */
   images: string[];
   isSlideshow: boolean;
+  /**
+   * The actor said the post is gone (`POST_NOT_FOUND_OR_PRIVATE`). Note this
+   * is also what it says when TikTok merely walls its IP, so it is a hint, not
+   * proof — the caller only trusts it after yt-dlp has failed too.
+   */
+  notFound?: boolean;
+  errorCode?: string;
 }
 
 const lookupCache = new LruCache<string, ApifyLookup>({ max: 500, ttlMs: 15 * 60 * 1000 });
 
 const EMPTY_LOOKUP: ApifyLookup = { meta: {}, mediaUrl: null, images: [], isSlideshow: false };
+
+const NOT_FOUND_LOOKUP: ApifyLookup = {
+  meta: {},
+  mediaUrl: null,
+  images: [],
+  isSlideshow: false,
+  notFound: true,
+};
 
 /** Pull http(s) URLs out of the actor's various media field shapes. */
 function collectUrls(value: unknown): string[] {
@@ -111,6 +139,10 @@ async function runApifyLookup(url: string, _token: string, signal?: AbortSignal)
     const item = Array.isArray(items) ? items[0] : null;
     if (!item) return EMPTY_LOOKUP;
 
+    if (item.errorCode) {
+      return { ...NOT_FOUND_LOOKUP, errorCode: item.errorCode };
+    }
+
     const meta: Partial<TiktokMeta> = {};
     const title = (item.text || '').replace(/[\r\n]+/g, ' ').trim();
     if (title) meta.title = title;
@@ -175,12 +207,85 @@ export async function openTiktokMedia(url: string, signal?: AbortSignal): Promis
 /**
  * Download TikTok video metadata + a direct URL, via Apify only.
  */
+/**
+ * TikTok download: yt-dlp first, Apify as the fallback.
+ *
+ * Apify's scrapers run from datacenter IPs that TikTok walls behind a "Please
+ * wait" challenge, and every walled response is reported as
+ * POST_NOT_FOUND_OR_PRIVATE — so live videos look deleted. yt-dlp reads the
+ * post with the session cookies and also returns engagement counts, the
+ * upload date and the original sound, none of which the actor gives us.
+ */
 export async function downloadTiktok(url: string, signal?: AbortSignal): Promise<TiktokResult> {
-  if (!loadEnv().APIFY_API_TOKEN) {
-    throw new AppError(503, 'TIKTOK_NOT_CONFIGURED', 'TikTok downloads are unavailable: APIFY_API_TOKEN is not set.');
+  const fromYtdlp = await resolveTiktokWithYtdlp(url, getCookiesPath(), signal).catch(() => null);
+
+  if (fromYtdlp && (fromYtdlp.videoUrl || fromYtdlp.images.length)) {
+    const info = fromYtdlp.info;
+
+    const media: TiktokResult['media'] = fromYtdlp.isSlideshow
+      ? fromYtdlp.images.map((imageUrl) => ({ type: 'image' as const, url: imageUrl }))
+      : [{ type: 'video' as const, url: fromYtdlp.videoUrl!, ...(fromYtdlp.videoQuality ? { quality: fromYtdlp.videoQuality } : {}) }];
+
+    return {
+      title: info.title || info.description || 'TikTok Video',
+      author: {
+        name: info.channel || info.uploader || '',
+        username: info.uploader || '',
+      },
+      thumbnail: info.thumbnail ?? null,
+      duration: typeof info.duration === 'number' ? Math.round(info.duration) : null,
+      media,
+      id: info.id ?? null,
+      description: info.description ?? null,
+      uploadDate: info.upload_date ?? null,
+      views: info.view_count ?? null,
+      likes: info.like_count ?? null,
+      comments: info.comment_count ?? null,
+      shares: info.repost_count ?? null,
+      music: info.track ?? null,
+      width: info.width ?? null,
+      height: info.height ?? null,
+    };
   }
 
-  const lookup = await fetchApifyLookup(url, signal);
+  // Fallback: the Apify scraper.
+  if (!loadEnv().APIFY_API_TOKEN) {
+    throw new AppError(
+      404,
+      'TIKTOK_NOT_FOUND',
+      'yt-dlp could not read this post and APIFY_API_TOKEN is not set for the fallback.',
+      undefined,
+      'Video TikTok itu tidak bisa diambil. Kemungkinan sudah dihapus, atau akunnya privat.',
+    );
+  }
+
+  let lookup: ApifyLookup;
+  try {
+    lookup = await fetchApifyLookup(url, signal);
+  } catch (err) {
+    // yt-dlp saw a WAF wall (403) and Apify failed too, so we genuinely cannot
+    // tell whether the post exists. Say that instead of blaming the video.
+    throw new AppError(
+      503,
+      'TIKTOK_UNAVAILABLE',
+      `Both sources failed: ${(err as Error).message.slice(0, 200)}`,
+      undefined,
+      'TikTok sedang menolak permintaan dari server. Coba lagi beberapa saat lagi.',
+    );
+  }
+
+  if (lookup.notFound) {
+    // The actor knows the post is gone — say so plainly instead of 502, which
+    // Cloudflare replaces with its own error page.
+    throw new AppError(
+      404,
+      'TIKTOK_NOT_FOUND',
+      `TikTok post not found: ${lookup.errorCode ?? 'unknown'}`,
+      undefined,
+      'Video TikTok itu tidak ditemukan — kemungkinan sudah dihapus atau akunnya privat.',
+    );
+  }
+
   const media: TiktokResult['media'] = lookup.isSlideshow
     ? lookup.images.map((imageUrl) => ({ type: 'image', url: imageUrl }))
     : lookup.mediaUrl
@@ -188,7 +293,13 @@ export async function downloadTiktok(url: string, signal?: AbortSignal): Promise
       : [];
 
   if (!media.length) {
-    throw new AppError(502, 'TIKTOK_DOWNLOAD_FAILED', 'Could not download this TikTok post. It may be private, deleted, or the scraper is out of credit.');
+    throw new AppError(
+      502,
+      'TIKTOK_DOWNLOAD_FAILED',
+      'Apify returned no media for this post.',
+      undefined,
+      'Video TikTok itu tidak bisa diunduh sekarang. Coba lagi sebentar lagi.',
+    );
   }
 
   return {

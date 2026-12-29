@@ -60,7 +60,16 @@ export interface ResolvedTiktok {
   images: string[];
 }
 
-const UA_ARGS = ['--user-agent', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36'];
+// TikTok blocks on the TLS fingerprint, not just the IP: plain Python's
+// handshake gets 403 even from an IP it would otherwise serve.
+// --impersonate makes yt-dlp present Chrome's real ClientHello (curl_cffi
+// ships inside the binary).
+//
+// Do NOT add --user-agent here. --impersonate sets a consistent set of headers
+// — UA plus sec-ch-ua, accept, accept-language — and overriding the UA alone
+// leaves the rest mismatched, which TikTok rejects just as reliably. Verified:
+// with a manual UA every attempt 403s; without it every attempt succeeds.
+const UA_ARGS = ['--impersonate', 'chrome'];
 
 function rank(format: YtdlpTiktokFormat): number {
   return (format.height ?? 0) * 1000 + (format.tbr ?? 0);
@@ -136,4 +145,73 @@ export async function resolveTiktokWithYtdlp(
     isSlideshow,
     images,
   };
+}
+
+/**
+ * Download the video with yt-dlp itself.
+ *
+ * The CDN 403s a plain fetch: TikTok signs those URLs for the same TLS
+ * fingerprint that requested them, so handing the URL to Node breaks it even
+ * though yt-dlp can read the metadata. Letting yt-dlp do the transfer keeps
+ * the fingerprint consistent end to end.
+ */
+export async function downloadTiktokFileWithYtdlp(
+  url: string,
+  outPath: string,
+  cookiesPath: string | null,
+  signal?: AbortSignal,
+): Promise<boolean> {
+  const args = [
+    '--no-warnings',
+    '--ignore-config',
+    '--no-playlist',
+    ...UA_ARGS,
+    ...(cookiesPath ? ['--cookies', cookiesPath] : []),
+    // Prefer a muxed mp4 so no ffmpeg merge step is needed.
+    '-f', 'download/bv*+ba/b',
+    '--merge-output-format', 'mp4',
+    '--no-part',
+    '-o', outPath,
+    url,
+  ];
+
+  try {
+    await execFileAsync('yt-dlp', args, {
+      timeout: 180_000,
+      maxBuffer: 10 * 1024 * 1024,
+      signal,
+    });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Download a TikTok video into the temp directory and return its filename.
+ *
+ * Used when a response must point at a URL our proxy can fetch; the temp file
+ * is served by /api/downloader/tiktok/file/:id and swept after 30 minutes.
+ */
+export async function downloadVideoToTemp(
+  url: string,
+  cookiesPath: string | null,
+  signal?: AbortSignal,
+): Promise<string> {
+  const { randomBytes } = await import('node:crypto');
+  const { existsSync, mkdirSync, readdirSync } = await import('node:fs');
+  const { join, resolve } = await import('node:path');
+
+  const dir = resolve(process.cwd(), '.tiktok-temp');
+  if (!existsSync(dir)) mkdirSync(dir, { recursive: true });
+
+  const id = randomBytes(8).toString('hex');
+  const ok = await downloadTiktokFileWithYtdlp(url, join(dir, `${id}.mp4`), cookiesPath, signal);
+  if (!ok) {
+    throw new Error('yt-dlp could not transfer this video');
+  }
+
+  const produced = readdirSync(dir).find((name) => name.startsWith(`${id}.`));
+  if (!produced) throw new Error('yt-dlp produced no file');
+  return produced;
 }

@@ -17,11 +17,39 @@
 
 import { apifyRunSync } from '@shared/utils/apify.js';
 import { LruCache } from '@shared/utils/lruCache.js';
+import { existsSync, mkdirSync, readdirSync, statSync, unlinkSync } from 'node:fs';
+import { join, resolve } from 'node:path';
+import { randomBytes } from 'node:crypto';
 import { AppError } from '@shared/errors.js';
 import { assertPublicUrl } from '@shared/utils/ssrfGuard.js';
 import { getCookiesPath } from '../youtube/ytdlp.js';
-import { resolveTiktokWithYtdlp } from './tiktok.ytdlp.js';
+import { resolveTiktokWithYtdlp, downloadTiktokFileWithYtdlp } from './tiktok.ytdlp.js';
 import { loadEnv } from '../../../config/env.js';
+
+const TEMP_DIR = resolve(process.cwd(), '.tiktok-temp');
+if (!existsSync(TEMP_DIR)) mkdirSync(TEMP_DIR, { recursive: true });
+
+/** yt-dlp writes here; the route serves it and the proxy forwards to clients. */
+export function getTiktokTempDir(): string {
+  return TEMP_DIR;
+}
+
+/** Sweep leftovers from requests that never completed. */
+function sweepTiktokTemp(): void {
+  try {
+    const now = Date.now();
+    for (const name of readdirSync(TEMP_DIR)) {
+      const path = join(TEMP_DIR, name);
+      try {
+        if (now - statSync(path).mtimeMs > 30 * 60 * 1000) unlinkSync(path);
+      } catch {
+        /* already gone */
+      }
+    }
+  } catch {
+    /* directory missing — nothing to clean */
+  }
+}
 
 export interface TiktokResult {
   title: string;
@@ -40,6 +68,12 @@ export interface TiktokResult {
   music?: string | null;
   width?: number | null;
   height?: number | null;
+  /**
+   * Set when the video must be transferred by yt-dlp rather than fetched from
+   * its URL: TikTok signs CDN URLs to the requesting TLS fingerprint, so a
+   * plain fetch from Node gets 403.
+   */
+  needsYtdlp?: boolean;
 }
 
 const APIFY_ACTOR = 'clockworks~tiktok-scraper';
@@ -235,6 +269,7 @@ export async function downloadTiktok(url: string, signal?: AbortSignal): Promise
       thumbnail: info.thumbnail ?? null,
       duration: typeof info.duration === 'number' ? Math.round(info.duration) : null,
       media,
+      ...(fromYtdlp.isSlideshow ? {} : { needsYtdlp: true }),
       id: info.id ?? null,
       description: info.description ?? null,
       uploadDate: info.upload_date ?? null,
@@ -310,4 +345,36 @@ export async function downloadTiktok(url: string, signal?: AbortSignal): Promise
     ...lookup.meta,
     media,
   };
+}
+
+/**
+ * Fetch a TikTok video for streaming.
+ *
+ * When the metadata came from yt-dlp the CDN URL cannot simply be fetched, so
+ * yt-dlp downloads the file and we stream it from disk. Only the Apify path
+ * yields directly fetchable URLs.
+ */
+export async function openTiktokFile(
+  url: string,
+  needsYtdlp: boolean,
+  signal?: AbortSignal,
+): Promise<{ filePath: string; cleanup: () => void } | Response> {
+  if (!needsYtdlp) return openTiktokMedia(url, signal);
+
+  sweepTiktokTemp();
+  const id = randomBytes(8).toString('hex');
+  const outPath = join(TEMP_DIR, `${id}.mp4`);
+
+  const ok = await downloadTiktokFileWithYtdlp(url, outPath, getCookiesPath(), signal);
+  if (!ok) {
+    throw new AppError(
+      502,
+      'TIKTOK_DOWNLOAD_FAILED',
+      'yt-dlp could not transfer this video',
+      undefined,
+      'Video TikTok itu gagal diunduh dari server. Coba lagi sebentar lagi.',
+    );
+  }
+
+  return { filePath: outPath, cleanup: () => { try { unlinkSync(outPath); } catch { /* gone */ } } };
 }

@@ -167,8 +167,12 @@ export async function downloadTiktokFileWithYtdlp(
     '--no-playlist',
     ...UA_ARGS,
     ...(cookiesPath ? ['--cookies', cookiesPath] : []),
-    // Prefer a muxed mp4 so no ffmpeg merge step is needed.
-    '-f', 'download/bv*+ba/b',
+    // Clean streams first, watermarked last.
+    //
+    // TikTok's `download` format is pre-muxed and looks convenient, but its
+    // own format_note says "watermarked". `bv*+ba` costs an ffmpeg merge and
+    // returns the actual 720p source with no logo.
+    '-f', 'bv*+ba/b/best',
     '--merge-output-format', 'mp4',
     '--no-part',
     '-o', outPath,

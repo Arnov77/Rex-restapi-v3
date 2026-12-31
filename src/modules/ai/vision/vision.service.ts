@@ -13,7 +13,7 @@
 import { AppError, Internal } from '@shared/errors.js';
 import { assertPublicUrl } from '@shared/utils/ssrfGuard.js';
 import { LruCache } from '@shared/utils/lruCache.js';
-import type { VisionQuery } from './vision.schemas.js';
+import { VISION_MODEL, type VisionQuery } from './vision.schemas.js';
 
 const BASE = 'https://routergo.rexapi.my.id/v1';
 
@@ -21,10 +21,9 @@ const BASE = 'https://routergo.rexapi.my.id/v1';
 const cache = new LruCache<string, VisionResult>({ max: 300, ttlMs: 60 * 60 * 1000 });
 
 export interface VisionResult {
-  model: string;
-  mode: string;
   text: string;
-  usage: { promptTokens: number | null; completionTokens: number | null } | null;
+  /** Only present when a mode was used rather than a free-form prompt. */
+  mode?: string;
 }
 
 /** Rotates across HERMES_API_KEYS, mirroring the Groq rotator's behaviour. */
@@ -34,6 +33,14 @@ function keys(): string[] {
     .map((k) => k.trim())
     .filter(Boolean);
 }
+
+/**
+ * The model happily writes a bulleted breakdown of every HUD element if you let
+ * it. Callers want one readable line, so the instruction asks for prose and
+ * cleanAnswer() strips any markdown that slips through.
+ */
+const BREVITY =
+  'Jawab dalam 1-2 kalimat biasa. Tanpa daftar, tanpa poin-poin, tanpa judul tebal.';
 
 function buildInstruction(q: VisionQuery): string {
   if (q.prompt) return q.prompt;
@@ -46,13 +53,23 @@ function buildInstruction(q: VisionQuery): string {
         : 'Transcribe all visible text in this image exactly, with no extra commentary.';
     case 'both':
       return id
-        ? 'Jelaskan isi gambar ini secara singkat, lalu bacakan semua teks yang terlihat.'
-        : 'Describe this image briefly, then transcribe all visible text.';
+        ? `Jelaskan isi gambar ini singkat, lalu bacakan teks yang terlihat. ${BREVITY}`
+        : `Describe this image briefly, then transcribe its text. ${BREVITY}`;
     default:
       return id
-        ? 'Jelaskan isi gambar ini secara singkat dan jelas dalam bahasa Indonesia.'
-        : 'Describe this image briefly and clearly.';
+        ? `Jelaskan isi gambar ini. ${BREVITY}`
+        : `Describe this image. ${BREVITY}`;
   }
+}
+
+/** Removes the markdown the model adds even when asked not to. */
+function cleanAnswer(text: string): string {
+  return text
+    .replace(/\*\*(.+?)\*\*/g, '$1')   // bold
+    .replace(/^#{1,6}\s+/gm, '')        // headings
+    .replace(/^\s*[-*•]\s+/gm, '')       // bullets
+    .replace(/\n{3,}/g, '\n\n')         // runaway blank lines
+    .trim();
 }
 
 /** Accepts a public URL, a data URI, or bare base64. */
@@ -140,8 +157,8 @@ export async function analyse(q: VisionQuery, imageInput: string): Promise<Visio
   const imageUrl = await toImageUrl(imageInput);
   const instruction = buildInstruction(q);
 
-  const key = `${q.model}|${instruction}|${imageUrl.slice(0, 200)}`;
-  const cached = cache.get(key);
+  const cacheKey = `${instruction}|${imageUrl.slice(0, 200)}`;
+  const cached = cache.get(cacheKey);
   if (cached) return cached;
 
   const pool = keys();
@@ -160,8 +177,8 @@ export async function analyse(q: VisionQuery, imageInput: string): Promise<Visio
     max_tokens: number;
     messages: Array<{ role: string; content: unknown }>;
   } = {
-    model: q.model,
-    max_tokens: q.maxTokens,
+    model: VISION_MODEL,
+    max_tokens: 600,
     messages: [
       {
         role: 'user',
@@ -231,17 +248,10 @@ export async function analyse(q: VisionQuery, imageInput: string): Promise<Visio
         const retryText = retryPayload?.choices?.[0]?.message?.content?.trim();
         if (retryText) {
           const result: VisionResult = {
-            model: retryPayload?.model ?? q.model,
-            mode: q.prompt ? 'custom' : q.mode,
-            text: retryText,
-            usage: retryPayload?.usage
-              ? {
-                  promptTokens: retryPayload.usage.prompt_tokens ?? null,
-                  completionTokens: retryPayload.usage.completion_tokens ?? null,
-                }
-              : null,
+            text: cleanAnswer(retryText),
+            ...(q.prompt ? {} : { mode: q.mode }),
           };
-          cache.set(key, result);
+          cache.set(cacheKey, result);
           return result;
         }
       }
@@ -255,18 +265,11 @@ export async function analyse(q: VisionQuery, imageInput: string): Promise<Visio
     }
 
     const result: VisionResult = {
-      model: payload?.model ?? q.model,
-      mode: q.prompt ? 'custom' : q.mode,
-      text,
-      usage: payload?.usage
-        ? {
-            promptTokens: payload.usage.prompt_tokens ?? null,
-            completionTokens: payload.usage.completion_tokens ?? null,
-          }
-        : null,
+      text: cleanAnswer(text),
+      ...(q.prompt ? {} : { mode: q.mode }),
     };
 
-    cache.set(key, result);
+    cache.set(cacheKey, result);
     return result;
   }
 

@@ -7,8 +7,14 @@ import { z } from 'zod';
  * (routergo.rexapi.my.id/v1), the same key the chat personas use. The `heru`
  * alias resolves to deepseek-v4-1-flash-1017; the persona itself lives in the
  * bot's system prompt, not in the alias, so nothing of it leaks in here.
+ *
+ * The model is fixed on purpose: callers want an answer, not a model menu, and
+ * an open field invites requests the deployment is not paid for.
  */
 export const VISION_MODES = ['describe', 'ocr', 'both'] as const;
+
+/** Single place to change when the router's alias moves. */
+export const VISION_MODEL = 'heru';
 
 export const VisionQuery = z.object({
   image: z
@@ -27,16 +33,6 @@ export const VisionQuery = z.object({
     .enum(VISION_MODES)
     .default('describe')
     .describe('describe = jelaskan isi; ocr = baca teks; both = dua-duanya.'),
-  lang: z
-    .enum(['id', 'en'])
-    .default('id')
-    .describe('Bahasa jawaban.'),
-  model: z
-    .string()
-    .trim()
-    .max(80)
-    .default('heru')
-    .describe('Nama model di router. Default "heru".'),
-  maxTokens: z.coerce.number().int().min(50).max(2000).default(600),
+  lang: z.enum(['id', 'en']).default('id').describe('Bahasa jawaban.'),
 });
 export type VisionQuery = z.infer<typeof VisionQuery>;

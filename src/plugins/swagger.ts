@@ -76,10 +76,18 @@ export default fp(
         // The dashboard renders a file picker only for a property declared as
         // type=string + format=binary. Zod cannot express that, so the schema
         // is rewritten here for endpoints that accept an upload.
+        //
         // A GET cannot carry a body, so only non-GET operations get the file
-        // field. The HTTP method lives on the route, not on the document.
+        // field; the HTTP method lives on the route, not on the document.
         const method = String(args.route?.method ?? '').toUpperCase();
-        if (args.url.includes('/music-recognize') && method !== 'GET' && method !== 'HEAD') {
+        const uploads: Record<string, string> = {
+          '/music-recognize': 'File audio/video (mp3, m4a, aac, wav, ogg, opus, flac, mp4, webm).',
+          '/ai/vision': 'File gambar (jpg, png, webp, gif).',
+        };
+
+        const upload = Object.entries(uploads).find(([path]) => args.url.includes(path));
+        if (upload && method !== 'GET' && method !== 'HEAD') {
+          const [, description] = upload;
           const t = transformed.schema as {
             body?: unknown;
             consumes?: string[];
@@ -87,12 +95,7 @@ export default fp(
           t.body = {
             type: 'object',
             properties: {
-              file: {
-                type: 'string',
-                format: 'binary',
-                description:
-                  'File audio/video (mp3, m4a, aac, wav, ogg, opus, flac, mp4, webm).',
-              },
+              file: { type: 'string', format: 'binary', description },
             },
           };
           t.consumes = ['multipart/form-data'];
